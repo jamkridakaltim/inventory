@@ -90,13 +90,13 @@ class UpdateAssetRequest extends FormRequest
             ],
 
             'asset_status' => [
-                'required',
-                Rule::in([
-                    'active',
-                    'maintenance',
-                    'disposed',
-                ]),
-            ],
+    'sometimes',
+    Rule::in([
+        'active',
+        'maintenance',
+        'disposed',
+    ]),
+],
 
             'description' => [
                 'nullable',

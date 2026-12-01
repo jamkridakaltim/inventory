@@ -30,7 +30,9 @@
           <div class="page-header d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4">
             <div>
               <p class="text-uppercase text-muted mb-1 small">Pencatatan Aset</p>
-              <h2 class="fw-bold mb-0">Input Asset Baru</h2>
+              <h2 class="fw-bold mb-0">
+  {{ isEditMode ? 'Edit Data Aset' : 'Input Asset Baru' }}
+</h2>
             </div>
             <button type="button" class="btn btn-outline-secondary mt-3 mt-md-0" @click="resetForm">
               Reset Form
@@ -41,12 +43,14 @@
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center mb-4 flex-column flex-md-row gap-3">
             <div>
-              <h5 class="fw-bold mb-0">+ Input Aset Baru</h5>
+              <h5 class="fw-bold mb-0">
+  {{ isEditMode ? 'Edit Data Aset' : '+ Input Aset Baru' }}
+</h5>
               <p class="text-muted mb-0">Masukkan data aset persis seperti tampilan form yang diberikan.</p>
             </div>
             <button type="button" class="btn btn-primary" @click="saveAsset">
-              Simpan Aset
-            </button>
+  {{ isEditMode ? 'Simpan Perubahan' : 'Simpan Aset' }}
+</button>
           </div>
 
           <form @submit.prevent="saveAsset" class="row g-3">
@@ -253,9 +257,13 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 
 const router = useRouter()
+const route = useRoute()
+
+const editId = route.query.editId
+const isEditMode = ref(false)
 
 const activeMenu = ref('Input Aset')
 
@@ -426,9 +434,9 @@ function validateForm() {
     errors.value.tanggalPembelian = 'Tanggal pembelian wajib diisi.'
   }
 
-  if (!form.value.buktiPembelian) {
-    errors.value.buktiPembelian = 'Bukti pembelian wajib diupload.'
-  }
+  if (!isEditMode.value && !form.value.buktiPembelian) {
+  errors.value.buktiPembelian = 'Bukti pembelian wajib diupload.'
+}
 
   if (!form.value.noBuktiPembelian) {
     errors.value.noBuktiPembelian = 'Nomor bukti pembelian wajib diisi.'
@@ -603,6 +611,100 @@ async function loadUsersByLocation() {
 }
 
 
+async function loadAssetForEdit() {
+  if (!editId) return
+
+  const token = getToken()
+
+  try {
+    const response = await fetch(
+      `http://127.0.0.1:8000/api/assets/${editId}`,
+      {
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`
+        }
+      }
+    )
+
+    const result = await response.json()
+
+    if (!response.ok || !result.success) {
+      alert(result.message || 'Gagal mengambil data aset.')
+      router.push('/daftaraset')
+      return
+    }
+
+    const asset = result.data
+
+    isEditMode.value = true
+
+    // Isi data utama
+    form.value = {
+      ...initialForm(),
+
+      tanggalPembelian: asset.purchase_date
+        ? asset.purchase_date.slice(0, 10)
+        : '',
+
+      noBuktiPembelian: asset.purchase_proof_number ?? '',
+      namaBarang: asset.asset_name ?? '',
+      type: asset.model ?? '',
+      merk: asset.brand ?? '',
+      noSeri: asset.serial_number ?? '',
+
+      kategori: asset.category_id ?? '',
+      lokasi: asset.location_id ?? '',
+      pemakai: '',
+
+      harga: Number(asset.acquisition_cost ?? 0),
+
+      kondisi: {
+        good: 'Baik',
+        fair: 'Rusak Ringan',
+        poor: 'Rusak Ringan',
+        damaged: 'Rusak Berat',
+        lost: 'Hilang'
+      }[asset.condition_status] ?? 'Baik',
+
+      noMemo: asset.asset_request?.memo_number ?? ''
+    }
+
+    // Tampilkan nama bukti pembelian lama
+    purchaseProofName.value = asset.purchase_proof
+      ? asset.purchase_proof.split('/').pop()
+      : ''
+
+    // Ambil daftar pemakai sesuai lokasi
+    await loadUsersByLocation()
+
+    // Pilih pemakai lama setelah daftar selesai dimuat
+    form.value.pemakai = asset.assigned_user_id ?? ''
+
+    // Tampilkan foto lama jika tersedia
+    const photos = asset.photos ?? []
+
+    const getPhotoUrl = (type) => {
+      const photo = photos.find(item => item.photo_type === type)
+
+      return photo?.photo_url
+        ? `http://127.0.0.1:8000${photo.photo_url}`
+        : null
+    }
+
+    fotoAsetPreview.value = getPhotoUrl('asset')
+    fotoStikerPreview.value = getPhotoUrl('sticker')
+    fotoLokasiPreview.value = getPhotoUrl('location')
+    fotoMemoPreview.value = getPhotoUrl('memo')
+
+  } catch (error) {
+    console.error('Gagal mengambil data aset:', error)
+    alert('Terjadi kesalahan saat mengambil data aset.')
+  }
+}
+
+
+
 /*
 |--------------------------------------------------------------------------
 | SIMPAN ASSET
@@ -763,14 +865,21 @@ formData.append(
     }
 
 
-    const response = await fetch(
-  'http://127.0.0.1:8000/api/assets',
-  {
-    method: 'POST',
-    headers,
-    body: formData
-  }
-)
+    let url = 'http://127.0.0.1:8000/api/assets'
+let method = 'POST'
+
+if (isEditMode.value) {
+  url = `http://127.0.0.1:8000/api/assets/${editId}`
+
+  // Laravel method spoofing untuk upload multipart
+  formData.append('_method', 'PUT')
+}
+
+const response = await fetch(url, {
+  method,
+  headers,
+  body: formData
+})
 
 
     const result = await response.json()
@@ -796,21 +905,18 @@ formData.append(
      * Ambil nomor register dari backend.
      */
 
-    generatedAssetCode.value =
-      result.data?.asset_code || ''
+    if (isEditMode.value) {
+  alert('Data aset berhasil diperbarui.')
+} else {
+  generatedAssetCode.value =
+    result.data?.asset_code || ''
 
+  alert(
+    `Aset berhasil disimpan.\nNo Register: ${generatedAssetCode.value}`
+  )
+}
 
-    alert(
-      `Aset berhasil disimpan.\nNo Register: ${generatedAssetCode.value}`
-    )
-
-
-    /*
-     * Setelah berhasil:
-     * kembali ke daftar aset.
-     */
-
-    router.push('/daftaraset')
+router.push('/daftaraset')
 
 
   } catch (error) {
@@ -852,8 +958,12 @@ function convertCondition(condition) {
 |--------------------------------------------------------------------------
 */
 
-onMounted(() => {
-  loadMasterData()
+onMounted(async () => {
+  await loadMasterData()
+
+  if (editId) {
+    await loadAssetForEdit()
+  }
 })
 </script>
 

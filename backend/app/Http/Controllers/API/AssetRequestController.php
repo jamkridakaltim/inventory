@@ -232,7 +232,7 @@ public function submit(AssetRequest $assetRequest): JsonResponse
 
     RequestApproval::create([
         'request_id' => $assetRequest->id,
-        'approver_id' => 1, // nanti diganti auth()->id()
+        'approver_id' => auth()->id(),
         'action' => 'approved',
         'note' => $request->note,
         'action_at' => now(),
@@ -272,7 +272,7 @@ public function reject(
 
     RequestApproval::create([
         'request_id' => $assetRequest->id,
-        'approver_id' => 1, // nanti diganti auth()->id()
+        'approver_id' => auth()->id(),
         'action' => 'rejected',
         'note' => $request->note,
         'action_at' => now(),

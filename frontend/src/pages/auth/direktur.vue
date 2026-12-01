@@ -37,7 +37,7 @@
 
       <main class="main-content">
         <div class="container py-4">
-          <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
   <div>
     <p class="fw-bold mb-0">RINGKASAN PENGAJUAN</p>
     <h2 class="fw-bold mb-0">Persetujuan</h2>
@@ -45,31 +45,35 @@
 </div>
 
           <div class="card shadow-sm border-0 mb-3">
-            <div class="card-body">
-              <div class="d-flex align-items-center gap-2 mb-3">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m21 21-4.3-4.3" />
-                </svg>
-                <h5 class="fw-bold mb-0">Submisions ({{ pimpinanAssets.length }})</h5>
-              </div>
-              <div class="pimpinan-search-box">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m21 21-4.3-4.3" />
-                </svg>
-                <input
-                  v-model="pimpinanSearch"
-                  type="text"
-                  placeholder="Cari berdasarkan no register, nama barang, merk, kategori, lokasi, atau pemakai..."
-                />
-              </div>
-            </div>
-          </div>
+  <div class="card-body">
+    <div class="pimpinan-search-box">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="11" cy="11" r="7" />
+        <path d="m21 21-4.3-4.3" />
+      </svg>
+
+      <input
+        v-model="pimpinanSearch"
+        type="text"
+        placeholder="Cari berdasarkan no register, nama barang, merk, kategori, lokasi, atau pemakai..."
+      />
+    </div>
+  </div>
+</div>
 
           <div
             v-for="asset in filteredPimpinanAssets"
-            :key="asset.name"
+            :key="asset.id"
             class="card shadow-sm border-0 mb-3"
           >
             <div class="card-body">
@@ -98,27 +102,32 @@
               </div>
 
               <div class="d-flex justify-content-end gap-3 pt-3 mt-2 pimpinan-actions">
-                <button class="pimpinan-link-btn text-primary" type="button" @click="viewPimpinanDetail(asset)">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                  Detail
-                </button>
-                <button class="pimpinan-link-btn text-success" type="button" @click="approvePimpinanAsset(asset)">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M20 6 9 17l-5-5" />
-                  </svg>
-                  Setuju
-                </button>
-                <button class="pimpinan-link-btn text-danger" type="button" @click="rejectPimpinanAsset(asset)">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M18 6 6 18" />
-                    <path d="M6 6l12 12" />
-                  </svg>
-                  Tidak Setuju
-                </button>
-              </div>
+  <button
+    class="pimpinan-link-btn text-primary"
+    type="button"
+    @click="viewPimpinanDetail(asset)"
+  >
+    Detail
+  </button>
+
+  <template v-if="asset.rawStatus === 'pending'">
+    <button
+      class="pimpinan-link-btn text-success"
+      type="button"
+      @click="approvePimpinanAsset(asset)"
+    >
+      Setuju
+    </button>
+
+    <button
+      class="pimpinan-link-btn text-danger"
+      type="button"
+      @click="rejectPimpinanAsset(asset)"
+    >
+      Tidak Setuju
+    </button>
+  </template>
+</div>
             </div>
           </div>
 
@@ -201,59 +210,100 @@
             </div>
           </div>
 
-          <div v-if="pimpinanAssetToReject" class="asset-modal-backdrop" @click.self="cancelPimpinanReject">
-            <div class="asset-modal-card asset-modal-card-sm">
-              <div class="d-flex justify-content-between align-items-start mb-3">
-                <div>
-                  <h6 class="fw-bold mb-1">Tolak Pengajuan</h6>
-                  <p class="text-muted small mb-0">Konfirmasi penolakan aset ini</p>
-                </div>
-                <button class="btn btn-close" @click="cancelPimpinanReject"></button>
-              </div>
-              <p class="mb-0">
-                Tolak pengajuan aset
-                <span class="fw-semibold">{{ pimpinanAssetToReject.name }}</span>
-                ?
-              </p>
-              <div class="d-flex justify-content-end gap-2 mt-4">
-                <button class="btn btn-outline-secondary btn-sm btn-equal" @click="cancelPimpinanReject">Batal</button>
-                <button class="btn btn-danger btn-sm btn-equal" @click="confirmPimpinanReject">Tidak Setuju</button>
-              </div>
-            </div>
-          </div>
+          <div
+  v-if="pimpinanAssetToReject"
+  class="asset-modal-backdrop"
+  @click.self="cancelPimpinanReject"
+>
+  <div class="asset-modal-card asset-modal-card-sm">
+
+    <div class="d-flex justify-content-between align-items-start mb-3">
+      <div>
+        <h6 class="fw-bold mb-1">Tolak Pengajuan</h6>
+        <p class="text-muted small mb-0">
+          Berikan alasan penolakan pengajuan
+        </p>
+      </div>
+
+      <button
+        class="btn btn-close"
+        @click="cancelPimpinanReject"
+      ></button>
+    </div>
+
+    <p>
+      Pengajuan:
+      <strong>{{ pimpinanAssetToReject.name }}</strong>
+    </p>
+
+    <label class="form-label fw-semibold">
+      Alasan Penolakan *
+    </label>
+
+    <textarea
+      v-model="rejectionNote"
+      class="form-control"
+      rows="4"
+      maxlength="1000"
+      placeholder="Tuliskan alasan penolakan..."
+    ></textarea>
+
+    <small class="text-muted">
+      Maksimal 1.000 karakter.
+    </small>
+
+    <div class="d-flex justify-content-end gap-2 mt-4">
+      <button
+        class="btn btn-outline-secondary btn-sm"
+        @click="cancelPimpinanReject"
+      >
+        Batal
+      </button>
+
+      <button
+        class="btn btn-danger btn-sm"
+        :disabled="rejectLoading || !rejectionNote.trim()"
+        @click="confirmPimpinanReject"
+      >
+        {{ rejectLoading ? 'Memproses...' : 'Tidak Setuju' }}
+      </button>
+    </div>
+
+  </div>
+</div>
         </div>
       </main>
     </div>
   </div>
 </template>
 
+
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../../api/axios'
 
 const router = useRouter()
+
 const activeMenu = ref('Persetujuan')
 
-const menus = computed(() => {
-  return [
-    {
-      label: 'Persetujuan',
-      icon: '✎',
-      path: '/direktur'
-    },
-    {
-      label: 'Daftar Aset',
-      icon: '📋',
-      path: '/daftaraset'
-    },
-    {
-  label: 'Profile',
-  icon: '☺',
-  path: '/profile'
-}
-  ]
-})
+const menus = computed(() => [
+  {
+    label: 'Persetujuan',
+    icon: '✎',
+    path: '/direktur'
+  },
+  {
+    label: 'Daftar Aset',
+    icon: '📋',
+    path: '/daftaraset'
+  },
+  {
+    label: 'Profile',
+    icon: '☺',
+    path: '/profile'
+  }
+])
 
 function handleMenuClick(menu) {
   router.push(menu.path)
@@ -269,132 +319,268 @@ async function logout() {
     localStorage.removeItem('token')
     localStorage.removeItem('user')
     localStorage.removeItem('loggedInUserEmail')
-
     router.push('/login')
   }
 }
 
+// ========================================
+// DATA PENGAJUAN
+// ========================================
+
 const pimpinanSearch = ref('')
+const pimpinanAssets = ref([])
+const loading = ref(false)
+const errorMessage = ref('')
+
 const selectedPimpinanAsset = ref(null)
 const pimpinanAssetToApprove = ref(null)
 const pimpinanAssetToReject = ref(null)
+const rejectionNote = ref('')
+const rejectLoading = ref(false)
 
-const pimpinanAssets = ref([
-  {
-    name: 'Mobil Operasional 01',
-    status: 'Disetujui',
-    statusClass: 'bg-success-subtle text-success',
-    kategori: 'Kendaraan',
-    lokasi: 'Gudang A',
-    pemakai: 'Budi Santoso',
-    harga: 320000000,
-    purchaseDate: '12 Jan 2024',
-    condition: 'Baik',
-    purpose: 'Operasional harian',
-    notes: 'Digunakan untuk distribusi internal.',
-    description: 'Mobil operasional untuk kebutuhan distribusi internal harian.'
-  },
-  {
-    name: 'Laptop Lenovo',
-    status: 'Pending',
-    statusClass: 'bg-warning-subtle text-warning',
-    kategori: 'Elektronik',
-    lokasi: 'Ruang IT',
-    pemakai: 'Dina Rahma',
-    harga: 14500000,
-    purchaseDate: '02 Mar 2024',
-    condition: 'Cukup Baik',
-    purpose: 'Kebutuhan kerja tim IT',
-    notes: 'Masih menunggu approval.',
-    description: 'Laptop kerja utama untuk tim IT dengan spesifikasi standar.'
-  },
-  {
-    name: 'Printer Canon',
-    status: 'Tidak Disetujui',
-    statusClass: 'bg-danger-subtle text-danger',
-    kategori: 'Office',
-    lokasi: 'Ruang Admin',
-    pemakai: 'Rina Wijaya',
-    harga: 7800000,
-    purchaseDate: '18 Apr 2023',
-    condition: 'Perlu Servis',
-    purpose: 'Pencetakan dokumen kantor',
-    notes: 'Memerlukan pengecekan kualitas cetak.',
-    description: 'Printer kantor yang sering digunakan untuk pencetakan dokumen.'
-  },
-  {
-    name: 'Meja Kerja',
-    status: 'Disetujui',
-    statusClass: 'bg-success-subtle text-success',
-    kategori: 'Furniture',
-    lokasi: 'Gudang B',
-    pemakai: 'Andi Pratama',
-    harga: 3200000,
-    purchaseDate: '08 Jul 2023',
-    condition: 'Baik',
-    purpose: 'Area kerja staf',
-    notes: 'Sudah terpasang di ruang operasional.',
-    description: 'Meja kerja ergonomis untuk area operasional staff.'
+function mapStatus(status) {
+  const statuses = {
+    draft: {
+      label: 'Draft',
+      class: 'bg-secondary-subtle text-secondary'
+    },
+    pending: {
+      label: 'Pending',
+      class: 'bg-warning-subtle text-warning'
+    },
+    approved: {
+      label: 'Disetujui',
+      class: 'bg-success-subtle text-success'
+    },
+    rejected: {
+      label: 'Tidak Disetujui',
+      class: 'bg-danger-subtle text-danger'
+    }
   }
-])
+
+  return statuses[status] ?? {
+    label: status,
+    class: 'bg-secondary-subtle text-secondary'
+  }
+}
+
+function mapAssetRequest(request) {
+  const items = request.items ?? []
+
+  const quantity = items.reduce(
+    (total, item) => total + Number(item.quantity || 0),
+    0
+  )
+
+  const totalPrice = items.reduce(
+    (total, item) =>
+      total + Number(item.requested_amount || 0) *
+      Number(item.quantity || 1),
+    0
+  )
+
+  const status = mapStatus(request.status)
+
+  return {
+    id: request.id,
+    memoNumber: request.memo_number ?? '-',
+    name: request.subject ?? '-',
+
+    rawStatus: request.status,
+    status: status.label,
+    statusClass: status.class,
+
+    kategori: request.department?.name ?? '-',
+    lokasi: request.recipient_name ?? '-',
+    pemakai: request.requester?.full_name ?? '-',
+
+    quantity,
+    harga: totalPrice,
+
+    purchaseDate: request.request_date,
+    purpose: request.sender_name ?? '-',
+    notes: request.notes ?? '-',
+
+    items: items.map(item => ({
+      id: item.id,
+      name: item.item_name ?? '-',
+      quantity: Number(item.quantity ?? 0),
+      unit: item.unit_name ?? 'unit',
+      price: Number(item.requested_amount ?? 0)
+    }))
+  }
+}
+
+// ========================================
+// AMBIL DATA DARI DATABASE
+// ========================================
+
+async function fetchPimpinanAssets() {
+  loading.value = true
+  errorMessage.value = ''
+
+  try {
+    const response = await api.get('/asset-requests')
+
+    if (response.data.success) {
+      pimpinanAssets.value = (response.data.data ?? [])
+        .map(mapAssetRequest)
+        .filter(asset => asset.rawStatus !== 'draft')
+    } else {
+      errorMessage.value =
+        response.data.message || 'Gagal mengambil data pengajuan.'
+    }
+  } catch (error) {
+    console.error('Fetch pengajuan error:', error)
+
+    errorMessage.value =
+      error.response?.data?.message ||
+      'Tidak dapat mengambil data pengajuan.'
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(() => {
+  fetchPimpinanAssets()
+})
+
+// ========================================
+// PENCARIAN
+// ========================================
 
 const filteredPimpinanAssets = computed(() => {
   const query = pimpinanSearch.value.trim().toLowerCase()
+
   if (!query) return pimpinanAssets.value
-  return pimpinanAssets.value.filter((asset) => {
-    return [asset.name, asset.kategori, asset.lokasi, asset.pemakai]
+
+  return pimpinanAssets.value.filter(asset => {
+    return [
+      asset.memoNumber,
+      asset.name,
+      asset.kategori,
+      asset.lokasi,
+      asset.pemakai
+    ]
       .join(' ')
       .toLowerCase()
       .includes(query)
   })
 })
 
+// ========================================
+// FORMAT HARGA
+// ========================================
+
 function formatPrice(value) {
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
     currency: 'IDR',
     maximumFractionDigits: 0
-  }).format(value)
+  }).format(Number(value || 0))
 }
+
+// ========================================
+// DETAIL PENGAJUAN
+// ========================================
 
 function viewPimpinanDetail(asset) {
   selectedPimpinanAsset.value = asset
 }
 
+// ========================================
+// PERSETUJUAN
+// ========================================
+
 function approvePimpinanAsset(asset) {
   pimpinanAssetToApprove.value = asset
 }
 
-function confirmPimpinanApprove() {
-  const targetIndex = pimpinanAssets.value.indexOf(pimpinanAssetToApprove.value)
-  if (targetIndex !== -1) {
-    pimpinanAssets.value[targetIndex].status = 'Disetujui'
-    pimpinanAssets.value[targetIndex].statusClass = 'bg-success-subtle text-success'
+async function confirmPimpinanApprove() {
+  const asset = pimpinanAssetToApprove.value
+
+  if (!asset) return
+
+  try {
+    const response = await api.patch(
+      `/asset-requests/${asset.id}/approve`,
+      { note: '' }
+    )
+
+    if (response.data.success) {
+      alert('Pengajuan berhasil disetujui.')
+
+      pimpinanAssetToApprove.value = null
+
+      await fetchPimpinanAssets()
+    }
+  } catch (error) {
+    console.error('Approve error:', error)
+
+    alert(
+      error.response?.data?.message ||
+      'Gagal menyetujui pengajuan.'
+    )
   }
-  pimpinanAssetToApprove.value = null
 }
 
 function cancelPimpinanApprove() {
   pimpinanAssetToApprove.value = null
 }
 
+// ========================================
+// PENOLAKAN
+// ========================================
+
 function rejectPimpinanAsset(asset) {
   pimpinanAssetToReject.value = asset
+  rejectionNote.value = ''
 }
 
-function confirmPimpinanReject() {
-  const targetIndex = pimpinanAssets.value.indexOf(pimpinanAssetToReject.value)
-  if (targetIndex !== -1) {
-    pimpinanAssets.value[targetIndex].status = 'Tidak Disetujui'
-    pimpinanAssets.value[targetIndex].statusClass = 'bg-danger-subtle text-danger'
+async function confirmPimpinanReject() {
+  const asset = pimpinanAssetToReject.value
+
+  if (!asset || !rejectionNote.value.trim()) {
+    alert('Alasan penolakan wajib diisi.')
+    return
   }
-  pimpinanAssetToReject.value = null
+
+  rejectLoading.value = true
+
+  try {
+    const response = await api.patch(
+      `/asset-requests/${asset.id}/reject`,
+      {
+        note: rejectionNote.value.trim()
+      }
+    )
+
+    if (response.data.success) {
+      alert('Pengajuan berhasil ditolak.')
+
+      pimpinanAssetToReject.value = null
+      rejectionNote.value = ''
+
+      await fetchPimpinanAssets()
+    }
+  } catch (error) {
+    console.error('Reject error:', error)
+
+    alert(
+      error.response?.data?.message ||
+      'Gagal menolak pengajuan.'
+    )
+  } finally {
+    rejectLoading.value = false
+  }
 }
 
 function cancelPimpinanReject() {
   pimpinanAssetToReject.value = null
+  rejectionNote.value = ''
 }
 </script>
+
 
 <style scoped>
 .pimpinan-page {

@@ -352,7 +352,7 @@ async function fetchAssets() {
 
   location: asset.location?.name ?? '-',
 
-  user: asset.assignedUser?.full_name ?? 'Tidak ada pemakai',
+  user: asset.assigned_user?.full_name ?? 'Tidak ada pemakai',
 
   condition: formatCondition(asset.condition_status),
 
