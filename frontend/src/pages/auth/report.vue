@@ -34,9 +34,11 @@
         <tbody>
           <tr v-for="item in printRows" :key="item.id">
             <td>{{ item.name }}</td>
-            <td>{{ item.kategori }}</td>
+            <td>{{ item.unitKerja }}</td>
             <td class="memo-table__currency">{{ formatCurrency(item.pengajuan) }}</td>
-            <td class="memo-table__currency">{{ item.status === 'Disetujui' ? formatCurrency(item.pengajuan) : '' }}</td>
+            <td class="memo-table__currency">
+  {{ item.realisasi > 0 ? formatCurrency(item.realisasi) : '-' }}
+</td>
             <td></td>
           </tr>
           <tr v-if="printRows.length === 0">
@@ -146,7 +148,7 @@
               <div class="card shadow-sm border-0 h-100">
                 <div class="card-body">
                   <p class="text-muted small mb-1">Total Pengajuan</p>
-                  <h3 class="fw-bold mb-0">{{ submissions.length }}</h3>
+                  <h3 class="fw-bold mb-0">{{ totalRequests }}</h3>
                 </div>
               </div>
             </div>
@@ -192,11 +194,23 @@
                     <option value="Semua">Semua Status</option>
                     <option value="Disetujui">Disetujui</option>
                     <option value="Tidak Disetujui">Tidak Disetujui</option>
+                    <option value="Draft">Draft</option>
                     <option value="Menunggu">Menunggu</option>
                   </select>
                 </div>
               </div>
               <h5 class="fw-bold mb-3 print-only">Riwayat Pengajuan</h5>
+
+              <div v-if="loading" class="text-center py-4">
+  Memuat data pengajuan...
+</div>
+
+<div v-else-if="errorMessage" class="alert alert-danger">
+  {{ errorMessage }}
+  <button class="btn btn-sm btn-outline-danger ms-2" @click="fetchSubmissions">
+    Coba Lagi
+  </button>
+</div>
 
               <div class="table-responsive">
                 <table class="table align-middle mb-0">
@@ -211,7 +225,7 @@
                         />
                       </th>
                       <th>Nama Aset</th>
-                      <th>Kategori</th>
+                      <th>Satuan</th>
                       <th>Pengaju</th>
                       <th>Tanggal</th>
                       <th>Status</th>
@@ -257,8 +271,10 @@
 </template>
 
 <script setup>
-import { computed, nextTick, ref } from 'vue'
+
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import api from '../../api/axios'
 
 const router = useRouter()
 const activeMenu = ref('Laporan/Memo')
@@ -282,69 +298,129 @@ const selectedIds = ref([])
 const isPrintingSelected = ref(false)
 const statusFilter = ref('Semua')
 
-const submissions = ref([
-  {
-    id: 1,
-    name: 'Mobil Operasional 01',
-    kategori: 'Kendaraan',
-    pengaju: 'Budi Santoso',
-    tanggal: '12 Jan 2024',
-    status: 'Disetujui',
-    catatan: 'Digunakan untuk distribusi internal.',
-    pengajuan: 320000000
-  },
-  {
-    id: 2,
-    name: 'Laptop Lenovo',
-    kategori: 'Elektronik',
-    pengaju: 'Dina Rahma',
-    tanggal: '02 Mar 2024',
-    status: 'Menunggu',
-    catatan: 'Masih menunggu approval.',
-    pengajuan: 14500000
-  },
-  {
-    id: 3,
-    name: 'Printer Canon',
-    kategori: 'Office',
-    pengaju: 'Rina Wijaya',
-    tanggal: '18 Apr 2023',
-    status: 'Tidak Disetujui',
-    catatan: 'Kualitas cetak perlu dicek ulang.',
-    pengajuan: 7800000
-  },
-  {
-    id: 4,
-    name: 'Meja Kerja',
-    kategori: 'Furniture',
-    pengaju: 'Andi Pratama',
-    tanggal: '08 Jul 2023',
-    status: 'Disetujui',
-    catatan: 'Sudah terpasang di ruang operasional.',
-    pengajuan: 3200000
-  },
-  {
-    id: 5,
-    name: 'AC Split 1PK',
-    kategori: 'Elektronik',
-    pengaju: 'Siti Aminah',
-    tanggal: '25 Mei 2024',
-    status: 'Menunggu',
-    catatan: 'Menunggu persetujuan pimpinan.',
-    pengajuan: 4500000
-  }
-])
+const requests = ref([])
+const loading = ref(false)
+const errorMessage = ref('')
 
-const countByStatus = (status) => submissions.value.filter((item) => item.status === status).length
+// Mengambil data pengajuan dari database
+async function fetchSubmissions() {
+  loading.value = true
+  errorMessage.value = ''
+
+  try {
+    const response = await api.get('/asset-requests')
+
+    requests.value = response.data.data ?? []
+  } catch (error) {
+    console.error('Gagal mengambil data laporan:', error)
+
+    errorMessage.value =
+      error.response?.data?.message ||
+      'Gagal mengambil data pengajuan.'
+
+    requests.value = []
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(() => {
+  fetchSubmissions()
+})
+
+// Mengubah status database menjadi label tampilan
+function translateStatus(status) {
+  const statuses = {
+    draft: 'Draft',
+    pending: 'Menunggu',
+    approved: 'Disetujui',
+    rejected: 'Tidak Disetujui'
+  }
+
+  return statuses[status] ?? status ?? '-'
+}
+
+// Data pengajuan untuk kartu ringkasan
+const countByStatus = (status) => {
+  return requests.value.filter(
+    (request) => translateStatus(request.status) === status
+  ).length
+}
+
+// Mengubah pengajuan menjadi baris per item
+const submissions = computed(() => {
+  return requests.value.flatMap((request) => {
+    const requestItems = request.items ?? []
+
+    // Realisasi hanya dihitung dari pengadaan yang sudah diterima
+    const receivedProcurements = (request.procurements ?? [])
+      .filter((procurement) => procurement.status === 'received')
+
+    return requestItems.map((item) => {
+      const realizedAmount = receivedProcurements
+        .flatMap((procurement) => procurement.items ?? [])
+        .filter(
+          (procurementItem) =>
+            Number(procurementItem.request_item_id) === Number(item.id)
+        )
+        .reduce(
+          (total, procurementItem) =>
+            total + (Number(procurementItem.actual_amount) || 0),
+          0
+        )
+
+      return {
+        id: `${request.id}-${item.id}`,
+        requestId: request.id,
+        requestItemId: item.id,
+
+        name: item.item_name ?? '-',
+        kategori: item.unit_name ?? '-',
+
+        pengaju:
+          request.requester?.name ??
+          request.requester?.full_name ??
+          '-',
+
+        unitKerja:
+          request.department?.name ??
+          request.department?.department_name ??
+          '-',
+
+        tanggal: request.request_date
+          ? new Date(request.request_date).toLocaleDateString('id-ID', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric'
+            })
+          : '-',
+
+        status: translateStatus(request.status),
+        catatan: request.notes ?? '-',
+
+        pengajuan: Number(item.requested_amount) || 0,
+        realisasi: realizedAmount
+      }
+    })
+  })
+})
+
+// Kartu ringkasan berdasarkan jumlah pengajuan, bukan jumlah item
+const totalRequests = computed(() => requests.value.length)
 
 const filteredSubmissions = computed(() => {
   const query = search.value.trim().toLowerCase()
+
   return submissions.value.filter((item) => {
     const matchesQuery =
       !query ||
       item.name.toLowerCase().includes(query) ||
       item.pengaju.toLowerCase().includes(query)
-    const matchesStatus = statusFilter.value === 'Semua' || item.status === statusFilter.value
+
+    const matchesStatus =
+      statusFilter.value === 'Semua' ||
+      item.status === statusFilter.value
+
     return matchesQuery && matchesStatus
   })
 })
@@ -352,6 +428,8 @@ const filteredSubmissions = computed(() => {
 function statusBadgeClass(status) {
   if (status === 'Disetujui') return 'bg-success-subtle text-success'
   if (status === 'Tidak Disetujui') return 'bg-danger-subtle text-danger'
+  if (status === 'Draft') return 'bg-secondary-subtle text-secondary'
+
   return 'bg-warning-subtle text-warning'
 }
 
@@ -373,27 +451,40 @@ const memoDate = computed(() => {
   })
 })
 
+// Nomor memo tetap mengikuti format yang sudah digunakan sebelumnya
 const memoNumber = computed(() => {
   const date = new Date()
-  const romanMonths = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']
+  const romanMonths = [
+    'I', 'II', 'III', 'IV', 'V', 'VI',
+    'VII', 'VIII', 'IX', 'X', 'XI', 'XII'
+  ]
+
   return `/JK-KP/IM/${romanMonths[date.getMonth()]}/${date.getFullYear()}`
 })
 
+// Data yang ditampilkan ketika mencetak memo
 const printRows = computed(() => {
   if (isPrintingSelected.value) {
-    return submissions.value.filter((item) => selectedIds.value.includes(item.id))
+    return submissions.value.filter(
+      (item) => selectedIds.value.includes(item.id)
+    )
   }
+
   return filteredSubmissions.value
 })
 
 const totalPengajuan = computed(() => {
-  return printRows.value.reduce((total, item) => total + (Number(item.pengajuan) || 0), 0)
+  return printRows.value.reduce(
+    (total, item) => total + item.pengajuan,
+    0
+  )
 })
 
 const totalRealisasi = computed(() => {
-  return printRows.value
-    .filter((item) => item.status === 'Disetujui')
-    .reduce((total, item) => total + (Number(item.pengajuan) || 0), 0)
+  return printRows.value.reduce(
+    (total, item) => total + item.realisasi,
+    0
+  )
 })
 
 function formatCurrency(value) {
@@ -405,16 +496,24 @@ function formatCurrency(value) {
 
 const isAllSelected = computed(() => {
   return filteredSubmissions.value.length > 0 &&
-    filteredSubmissions.value.every((item) => selectedIds.value.includes(item.id))
+    filteredSubmissions.value.every(
+      (item) => selectedIds.value.includes(item.id)
+    )
 })
 
 function toggleSelectAll() {
   if (isAllSelected.value) {
     const idsOnPage = filteredSubmissions.value.map((item) => item.id)
-    selectedIds.value = selectedIds.value.filter((id) => !idsOnPage.includes(id))
+
+    selectedIds.value = selectedIds.value.filter(
+      (id) => !idsOnPage.includes(id)
+    )
   } else {
     const idsOnPage = filteredSubmissions.value.map((item) => item.id)
-    selectedIds.value = Array.from(new Set([...selectedIds.value, ...idsOnPage]))
+
+    selectedIds.value = Array.from(
+      new Set([...selectedIds.value, ...idsOnPage])
+    )
   }
 }
 
@@ -425,6 +524,7 @@ function printReport() {
 
 async function printSelected() {
   if (selectedIds.value.length === 0) return
+
   isPrintingSelected.value = true
   await nextTick()
   window.print()
@@ -433,6 +533,9 @@ async function printSelected() {
 window.addEventListener('afterprint', () => {
   isPrintingSelected.value = false
 })
+
+
+
 </script>
 
 <style scoped>

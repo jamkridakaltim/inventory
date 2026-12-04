@@ -65,12 +65,12 @@
 </div>
 
             <div class="col-12 col-md-4">
-              <label class="form-label">Tanggal Pembelian *</label>
+              <label class="form-label">Tanggal Pembelian</label>
               <input v-model="form.tanggalPembelian" type="date" class="form-control" placeholder="dd/mm/yyyy" />
             </div>
 
             <div class="col-12 col-md-4">
-  <label class="form-label">Bukti Pembelian *</label>
+  <label class="form-label">Bukti Pembelian</label>
 
   <input
     type="file"
@@ -78,6 +78,7 @@
     accept=".jpg,.jpeg,.png,.pdf"
     @change="onPurchaseProofChange"
   />
+  <small class="text-muted">PDF/JPG/PNG, maks 2MB</small>
 
   <small v-if="purchaseProofName" class="text-muted">
     {{ purchaseProofName }}
@@ -85,7 +86,7 @@
 </div>
 
             <div class="col-12 col-md-4">
-              <label class="form-label">Nomor Bukti Pembelian *</label>
+              <label class="form-label">Nomor Bukti Pembelian</label>
               <input v-model="form.noBuktiPembelian" type="text" class="form-control" placeholder="Nomor Bukti Pembelian" />
             </div>
 
@@ -95,24 +96,24 @@
             </div>
 
             <div class="col-12 col-md-4">
-              <label class="form-label">Type *</label>
+              <label class="form-label">Type</label>
               <input v-model="form.type" type="text" class="form-control" placeholder="Type" />
             </div>
 
             <div class="col-12 col-md-4">
-              <label class="form-label">Merk *</label>
+              <label class="form-label">Merk</label>
               <input v-model="form.merk" type="text" class="form-control" placeholder="Merk" />
             </div>
 
             <div class="col-12 col-md-4">
-              <label class="form-label">No. Seri *</label>
+              <label class="form-label">No. Seri</label>
               <input v-model="form.noSeri" type="text" class="form-control" placeholder="No. Seri" />
             </div>
 
             <div class="col-12 col-md-4">
-              <label class="form-label">Kategori *</label>
+              <label class="form-label">Kategori</label>
               <select v-model="form.kategori" class="form-select">
-  <option value="" disabled>Pilih Kategori</option>
+  <option value="">Tidak memilih kategori</option>
 
   <option
   v-for="category in categories"
@@ -125,13 +126,13 @@
             </div>
 
             <div class="col-12 col-md-4">
-              <label class="form-label">Lokasi *</label>
+              <label class="form-label">Lokasi</label>
               <select
   v-model="form.lokasi"
   class="form-select"
   @change="loadUsersByLocation"
 >
-  <option value="" disabled>Pilih Lokasi</option>
+  <option value="">Tidak memilih lokasi</option>
 
   <option
     v-for="location in locations"
@@ -144,14 +145,14 @@
             </div>
 
             <div class="col-12 col-md-4">
-  <label class="form-label">Pemakai *</label>
+  <label class="form-label">Pemakai</label>
   <select
     v-model="form.pemakai"
     class="form-select"
     :disabled="!form.lokasi || users.length === 0"
   >
-    <option value="" disabled>
-      {{ !form.lokasi ? 'Pilih Lokasi terlebih dahulu' : 'Pilih Pemakai' }}
+    <option value="">
+      {{ !form.lokasi ? 'Tidak ada pemakai (opsional)' : 'Tidak memilih pemakai' }}
     </option>
 
     <option
@@ -192,7 +193,7 @@
                       <div class="upload-icon">&#8679;</div>
                       <div>
                         <strong>Klik untuk upload atau drag & drop</strong>
-                        <div class="text-muted">JPG/PNG, maks 100KB</div>
+                        <div class="text-muted">JPG/PNG, maks 2MB</div>
                       </div>
                     </div>
                     <input id="foto-aset" type="file" accept="image/png, image/jpeg" class="d-none" @change="onFileChange($event, 'fotoAset', 'fotoAsetPreview')" />
@@ -207,7 +208,7 @@
                       <div class="upload-icon">&#8679;</div>
                       <div>
                         <strong>Klik untuk upload atau drag & drop</strong>
-                        <div class="text-muted">JPG/PNG, maks 100KB</div>
+                        <div class="text-muted">JPG/PNG, maks 2MB</div>
                       </div>
                     </div>
                     <input id="foto-stiker" type="file" accept="image/png, image/jpeg" class="d-none" @change="onFileChange($event, 'fotoStiker', 'fotoStikerPreview')" />
@@ -222,7 +223,7 @@
                       <div class="upload-icon">&#8679;</div>
                       <div>
                         <strong>Klik untuk upload atau drag & drop</strong>
-                        <div class="text-muted">JPG/PNG, maks 100KB</div>
+                        <div class="text-muted">JPG/PNG, maks 2MB</div>
                       </div>
                     </div>
                     <input id="foto-lokasi" type="file" accept="image/png, image/jpeg" class="d-none" @change="onFileChange($event, 'fotoLokasi', 'fotoLokasiPreview')" />
@@ -237,7 +238,7 @@
                       <div class="upload-icon">&#8679;</div>
                       <div>
                         <strong>Klik untuk upload atau drag & drop</strong>
-                        <div class="text-muted">JPG/PNG, maks 100KB</div>
+                        <div class="text-muted">JPG/PNG, maks 2MB</div>
                       </div>
                     </div>
                     <input id="foto-memo" type="file" accept="image/png, image/jpeg" class="d-none" @change="onFileChange($event, 'fotoMemo', 'fotoMemoPreview')" />
@@ -427,59 +428,31 @@ function onFileChange(event, fieldKey, previewKey) {
 |--------------------------------------------------------------------------
 */
 
+
 function validateForm() {
   errors.value = {}
 
-  if (!form.value.tanggalPembelian) {
-    errors.value.tanggalPembelian = 'Tanggal pembelian wajib diisi.'
-  }
-
-  if (!isEditMode.value && !form.value.buktiPembelian) {
-  errors.value.buktiPembelian = 'Bukti pembelian wajib diupload.'
-}
-
-  if (!form.value.noBuktiPembelian) {
-    errors.value.noBuktiPembelian = 'Nomor bukti pembelian wajib diisi.'
-  }
-
-  if (!form.value.namaBarang) {
+  // Nama barang tetap wajib
+  if (!form.value.namaBarang.trim()) {
     errors.value.namaBarang = 'Nama barang wajib diisi.'
   }
 
-  if (!form.value.type) {
-    errors.value.type = 'Type wajib diisi.'
-  }
-
-  if (!form.value.merk) {
-    errors.value.merk = 'Merk wajib diisi.'
-  }
-
-  if (!form.value.noSeri) {
-    errors.value.noSeri = 'Nomor seri wajib diisi.'
-  }
-
-  if (!form.value.kategori) {
-    errors.value.kategori = 'Kategori wajib dipilih.'
-  }
-
-  if (!form.value.lokasi) {
-    errors.value.lokasi = 'Lokasi wajib dipilih.'
-  }
-
-  if (!form.value.pemakai) {
-    errors.value.pemakai = 'Pemakai wajib dipilih.'
-  }
-
+  // Harga tetap harus berupa angka nol atau lebih
   if (
     form.value.harga === null ||
     form.value.harga === '' ||
     Number(form.value.harga) < 0
   ) {
-    errors.value.harga = 'Harga wajib diisi.'
+    errors.value.harga = 'Harga tidak valid.'
   }
+
+  // Field lainnya boleh kosong:
+  // tanggal pembelian, bukti pembelian, nomor bukti,
+  // tipe, merk, nomor seri, kategori, lokasi, pemakai.
 
   return Object.keys(errors.value).length === 0
 }
+
 
 
 /*
@@ -711,227 +684,121 @@ async function loadAssetForEdit() {
 |--------------------------------------------------------------------------
 */
 
+
+
 async function saveAsset() {
-
   if (!validateForm()) {
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    })
-
+    alert('Nama barang dan harga harus diisi dengan benar.')
     return
   }
 
-
   const token = getToken()
 
-
-  /*
-   * Gunakan FormData karena ada upload file.
-   */
+  if (!token) {
+    alert('Sesi login tidak ditemukan. Silakan login kembali.')
+    return
+  }
 
   const formData = new FormData()
 
-
-  /*
-   * Data asset
-   */
-
-  formData.append(
-    'asset_name',
-    form.value.namaBarang
-  )
-
-  formData.append(
-    'category_id',
-    form.value.kategori
-  )
-
-  formData.append(
-    'brand',
-    form.value.merk
-  )
-
-  formData.append(
-    'model',
-    form.value.type
-  )
-
-  formData.append(
-    'serial_number',
-    form.value.noSeri
-  )
-
-  formData.append(
-    'location_id',
-    form.value.lokasi
-  )
-
-formData.append(
-  'assigned_user_id',
-  form.value.pemakai
-)
-
-  formData.append(
-    'purchase_date',
-    form.value.tanggalPembelian
-  )
-
-  formData.append(
-    'purchase_proof_number',
-    form.value.noBuktiPembelian
-  )
-
-  formData.append(
-    'acquisition_cost',
-    Number(form.value.harga)
-  )
-
+  // Data wajib
+  formData.append('asset_name', form.value.namaBarang.trim())
+  formData.append('acquisition_cost', Number(form.value.harga))
   formData.append(
     'condition_status',
     convertCondition(form.value.kondisi)
   )
 
+  // Data opsional
+  const optionalFields = {
+    category_id: form.value.kategori,
+    brand: form.value.merk,
+    model: form.value.type,
+    serial_number: form.value.noSeri,
+    location_id: form.value.lokasi,
+    assigned_user_id: form.value.pemakai,
+    purchase_date: form.value.tanggalPembelian,
+    purchase_proof_number: form.value.noBuktiPembelian
+  }
 
+  Object.entries(optionalFields).forEach(([key, value]) => {
+    // Saat edit, kirim juga nilai kosong agar field opsional yang dikosongkan
+    // dapat diperbarui menjadi NULL di database.
+    if (isEditMode.value) {
+      formData.append(key, value ?? '')
+    } else if (value !== null && value !== undefined && value !== '') {
+      formData.append(key, value)
+    }
+  })
 
-  /*
-   * Bukti pembelian
-   */
-
+  // Bukti pembelian
   if (form.value.buktiPembelian) {
-    formData.append(
-      'purchase_proof',
-      form.value.buktiPembelian
-    )
+    formData.append('purchase_proof', form.value.buktiPembelian)
   }
 
-
-  /*
-   * Foto asset
-   */
-
-  if (form.value.fotoAset) {
-    formData.append(
-      'photo_asset',
-      form.value.fotoAset
-    )
+  // Foto aset
+  const photoFields = {
+    fotoAset: 'photo_asset',
+    fotoStiker: 'photo_sticker',
+    fotoLokasi: 'photo_location',
+    fotoMemo: 'photo_memo'
   }
 
-
-  /*
-   * Foto sticker
-   */
-
-  if (form.value.fotoStiker) {
-    formData.append(
-      'photo_sticker',
-      form.value.fotoStiker
-    )
-  }
-
-
-  /*
-   * Foto lokasi
-   */
-
-  if (form.value.fotoLokasi) {
-    formData.append(
-      'photo_location',
-      form.value.fotoLokasi
-    )
-  }
-
-
-  /*
-   * Foto memo
-   */
-
-  if (form.value.fotoMemo) {
-    formData.append(
-      'photo_memo',
-      form.value.fotoMemo
-    )
-  }
-
-
-  try {
-
-    const headers = {
-      Accept: 'application/json'
+  Object.entries(photoFields).forEach(([formKey, apiKey]) => {
+    if (form.value[formKey]) {
+      formData.append(apiKey, form.value[formKey])
     }
+  })
 
-    if (token) {
-      headers.Authorization = `Bearer ${token}`
-    }
+  // Laravel menerima multipart update melalui POST + _method
+  if (isEditMode.value) {
+    formData.append('_method', 'PUT')
+  }
 
-
-    let url = 'http://127.0.0.1:8000/api/assets'
-let method = 'POST'
-
-if (isEditMode.value) {
-  url = `http://127.0.0.1:8000/api/assets/${editId}`
-
-  // Laravel method spoofing untuk upload multipart
-  formData.append('_method', 'PUT')
+  if (form.value.noMemo.trim()) {
+  formData.append('memo_number', form.value.noMemo.trim())
 }
 
-const response = await fetch(url, {
-  method,
-  headers,
-  body: formData
-})
+  try {
+    const url = isEditMode.value
+      ? `http://127.0.0.1:8000/api/assets/${editId}`
+      : 'http://127.0.0.1:8000/api/assets'
 
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: formData
+    })
 
     const result = await response.json()
 
-
     if (!response.ok || !result.success) {
-
-      console.error(
-        'Gagal menyimpan asset:',
-        result
-      )
-
+      console.error('Gagal menyimpan aset:', result)
       alert(
         result.message ||
-        'Aset gagal disimpan.'
+        'Aset gagal disimpan. Periksa kembali data yang diisi.'
       )
-
       return
     }
 
+    alert(
+      isEditMode.value
+        ? 'Data aset berhasil diperbarui.'
+        : 'Aset berhasil ditambahkan.'
+    )
 
-    /*
-     * Ambil nomor register dari backend.
-     */
-
-    if (isEditMode.value) {
-  alert('Data aset berhasil diperbarui.')
-} else {
-  generatedAssetCode.value =
-    result.data?.asset_code || ''
-
-  alert(
-    `Aset berhasil disimpan.\nNo Register: ${generatedAssetCode.value}`
-  )
-}
-
-router.push('/daftaraset')
-
+    router.push('/daftaraset')
 
   } catch (error) {
-
-    console.error(
-      'Error saat menyimpan asset:',
-      error
-    )
-
-    alert(
-      'Terjadi kesalahan saat menghubungi server.'
-    )
-
+    console.error('Kesalahan menyimpan aset:', error)
+    alert('Terjadi kesalahan saat menghubungi server.')
   }
 }
+
+
 
 
 /*

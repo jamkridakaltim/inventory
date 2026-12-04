@@ -15,61 +15,17 @@ class StoreAssetRequest extends FormRequest
     public function rules(): array
     {
         return [
+            // Data utama aset
             'asset_name' => [
                 'required',
                 'string',
                 'max:200',
             ],
 
-            'category_id' => [
-                'required',
-                'integer',
-                'exists:categories,id',
-            ],
-
-            'brand' => [
-                'required',
-                'string',
-                'max:100',
-            ],
-
-            'model' => [
-                'required',
-                'string',
-                'max:100',
-            ],
-
-            'serial_number' => [
-                'required',
-                'string',
-                'max:100',
-            ],
-
-            'location_id' => [
-                'required',
-                'integer',
-                'exists:locations,id',
-            ],
-
-            'assigned_user_id' => [
-    'required',
-    'integer',
-    Rule::exists('users', 'id')
-        ->where(function ($query) {
-            $query->where('location_id', $this->location_id);
-        }),
-],
-
             'purchase_date' => [
-                'required',
+                'nullable',
                 'date',
             ],
-
-            'purchase_proof_number' => [
-    'nullable',
-    'string',
-    'max:100',
-],
 
             'acquisition_cost' => [
                 'required',
@@ -88,11 +44,63 @@ class StoreAssetRequest extends FormRequest
                 ]),
             ],
 
+            // Data tambahan (opsional)
+            'category_id' => [
+                'nullable',
+                'integer',
+                'exists:categories,id',
+            ],
+
+            'brand' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+
+            'model' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+
+            'serial_number' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+
+            'location_id' => [
+                'nullable',
+                'integer',
+                'exists:locations,id',
+            ],
+
+            'assigned_user_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id')
+                    ->where(function ($query) {
+                        if ($this->filled('location_id')) {
+                            $query->where(
+                                'location_id',
+                                $this->input('location_id')
+                            );
+                        }
+                    }),
+            ],
+
+            'purchase_proof_number' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+
             'description' => [
                 'nullable',
                 'string',
             ],
 
+            // Relasi pengajuan aset (opsional)
             'asset_request_id' => [
                 'nullable',
                 'integer',
@@ -105,53 +113,44 @@ class StoreAssetRequest extends FormRequest
                 'exists:asset_request_items,id',
             ],
 
-            /*
-             * Bukti pembelian.
-             */
+            // Bukti pembelian (opsional)
             'purchase_proof' => [
-    'nullable',
-    'file',
-    'mimes:jpg,jpeg,png,pdf',
-    'max:2048',
-],
+                'nullable',
+                'file',
+                'mimes:jpg,jpeg,png,pdf',
+                'max:2048',
+            ],
 
-            /*
-             * Foto asset.
-             */
+            // Foto aset (opsional)
             'photo_asset' => [
-    'nullable',
-    'image',
-    'mimes:jpg,jpeg,png',
-    'max:2048',
-],
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png',
+                'max:2048',
+            ],
 
-            /*
-             * Foto letak stiker asset.
-             */
             'photo_sticker' => [
-    'nullable',
-    'image',
-    'mimes:jpg,jpeg,png',
-    'max:2048',
-],
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png',
+                'max:2048',
+            ],
 
-            /*
-             * Foto lokasi asset.
-             */
-    'photo_location' => [
-    'nullable',
-    'image',
-    'mimes:jpg,jpeg,png',
-    'max:2048',
-],
+            'photo_location' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png',
+                'max:2048',
+            ],
 
-    'photo_memo' => [
-    'nullable',
-    'image',
-    'mimes:jpg,jpeg,png',
-    'max:2048',
-],
+            'photo_memo' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png',
+                'max:2048',
+            ],
 
+            'memo_number' => ['nullable', 'string', 'max:100'],
         ];
     }
 }

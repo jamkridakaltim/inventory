@@ -57,100 +57,103 @@ class AssetController extends Controller
         ]);
     }
 
-    /**
-     * Menambahkan aset baru.
-     */
-    public function store(StoreAssetRequest $request): JsonResponse
-    {
-        DB::beginTransaction();
+    
+/**
+ * Menambahkan aset baru.
+ */
+public function store(StoreAssetRequest $request): JsonResponse
+{
+    DB::beginTransaction();
 
-        try {
-            $validated = $request->validated();
+    try {
+        $validated = $request->validated();
 
-            $asset = Asset::create([
-                'asset_code' => $this->generateAssetCode(),
+        $asset = Asset::create([
+            'asset_code' => $this->generateAssetCode(),
 
-                'asset_request_id' => $validated['asset_request_id'] ?? null,
-                'request_item_id' => $validated['request_item_id'] ?? null,
+            'asset_request_id' => $validated['asset_request_id'] ?? null,
+            'request_item_id' => $validated['request_item_id'] ?? null,
 
-                'asset_name' => $validated['asset_name'],
-                'category_id' => $validated['category_id'],
-                'brand' => $validated['brand'],
-                'model' => $validated['model'],
-                'serial_number' => $validated['serial_number'],
+            'asset_name' => $validated['asset_name'],
+            'category_id' => $validated['category_id'] ?? null,
+'brand' => $validated['brand'] ?? null,
+'model' => $validated['model'] ?? null,
+'serial_number' => $validated['serial_number'] ?? null,
 
-                'location_id' => $validated['location_id'],
-                'assigned_user_id' => $validated['assigned_user_id'],
+'location_id' => $validated['location_id'] ?? null,
+'assigned_user_id' => $validated['assigned_user_id'] ?? null,
 
-                'purchase_date' => $validated['purchase_date'],
-                'purchase_proof_number' => $validated['purchase_proof_number'] ?? null,
-                'purchase_proof' => null,
+'purchase_date' => $validated['purchase_date'] ?? null,
+            'purchase_proof_number' => $validated['purchase_proof_number'] ?? null,
+            'purchase_proof' => null,
 
-                'acquisition_cost' => $validated['acquisition_cost'],
-                'condition_status' => $validated['condition_status'],
-                'asset_status' => 'active',
+            'acquisition_cost' => $validated['acquisition_cost'],
+            'condition_status' => $validated['condition_status'],
+            'asset_status' => 'active',
 
-                'description' => $validated['description'] ?? null,
+            'description' => $validated['description'] ?? null,
+            'memo_number' => $validated['memo_number'] ?? null,
+        ]);
+
+        // Upload bukti pembelian.
+        if ($request->hasFile('purchase_proof')) {
+            $path = $request->file('purchase_proof')
+                ->store('assets/purchase-proofs', 'public');
+
+            $asset->update([
+                'purchase_proof' => $path,
             ]);
+        }
 
-            // Upload bukti pembelian.
-            if ($request->hasFile('purchase_proof')) {
-                $path = $request->file('purchase_proof')
-                    ->store('assets/purchase-proofs', 'public');
+        // Upload foto aset.
+        $photoFields = [
+            'photo_asset' => 'asset',
+            'photo_sticker' => 'sticker',
+            'photo_location' => 'location',
+            'photo_memo' => 'memo',
+        ];
 
-                $asset->update([
-                    'purchase_proof' => $path,
+        foreach ($photoFields as $field => $photoType) {
+            if ($request->hasFile($field)) {
+                $path = $request->file($field)
+                    ->store('assets/photos', 'public');
+
+                AssetPhoto::create([
+                    'asset_id' => $asset->id,
+                    'photo_type' => $photoType,
+                    'photo_path' => $path,
                 ]);
             }
-
-            // Upload foto aset.
-            $photoFields = [
-                'photo_asset' => 'asset',
-                'photo_sticker' => 'sticker',
-                'photo_location' => 'location',
-                'photo_memo' => 'memo',
-            ];
-
-            foreach ($photoFields as $field => $photoType) {
-                if ($request->hasFile($field)) {
-                    $path = $request->file($field)
-                        ->store('assets/photos', 'public');
-
-                    AssetPhoto::create([
-                        'asset_id' => $asset->id,
-                        'photo_type' => $photoType,
-                        'photo_path' => $path,
-                    ]);
-                }
-            }
-
-            DB::commit();
-
-            $asset->refresh()->load([
-                'assetRequest',
-                'requestItem',
-                'category',
-                'location',
-                'assignedUser',
-                'photos',
-            ]);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Aset berhasil ditambahkan.',
-                'data' => $asset,
-            ], 201);
-
-        } catch (\Throwable $e) {
-            DB::rollBack();
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Aset gagal ditambahkan.',
-                'error' => $e->getMessage(),
-            ], 500);
         }
+
+        DB::commit();
+
+        $asset->refresh()->load([
+            'assetRequest',
+            'requestItem',
+            'category',
+            'location',
+            'assignedUser',
+            'photos',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Aset berhasil ditambahkan.',
+            'data' => $asset,
+        ], 201);
+
+    } catch (\Throwable $e) {
+        DB::rollBack();
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Aset gagal ditambahkan.',
+            'error' => $e->getMessage(),
+        ], 500);
     }
+}
+
 
     /**
      * Mengubah data aset.

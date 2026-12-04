@@ -16,6 +16,7 @@ class Asset extends Model
         'asset_request_id',
         'request_item_id',
         'asset_name',
+        'memo_number',
         'category_id',
         'brand',
         'model',

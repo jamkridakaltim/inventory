@@ -340,7 +340,7 @@ async function fetchAssets() {
 
   register: asset.asset_code ?? '-',
 
-  memo: asset.purchase_proof_number ?? '-',
+  memo: asset.memo_number ?? '-',
 
   name: asset.asset_name ?? '-',
 
@@ -416,11 +416,34 @@ function editAsset(asset) {
   router.push({ path: '/inputaset', query: { editId: asset.id } })
 }
 
-function deleteAsset(asset) {
+
+async function deleteAsset(asset) {
   const confirmed = window.confirm('Yakin ingin menghapus aset ini?')
   if (!confirmed) return
-  assets.value = assets.value.filter((item) => item.id !== asset.id)
+
+  try {
+    const response = await api.delete(`/assets/${asset.id}`)
+
+    if (response.data.success) {
+      // Hapus dari tampilan setelah database berhasil dihapus.
+      assets.value = assets.value.filter(
+        (item) => item.id !== asset.id
+      )
+
+      alert('Aset berhasil dihapus.')
+    } else {
+      alert(response.data.message || 'Aset gagal dihapus.')
+    }
+  } catch (error) {
+    console.error('Gagal menghapus aset:', error)
+
+    alert(
+      error.response?.data?.message ||
+      'Terjadi kesalahan saat menghapus aset.'
+    )
+  }
 }
+
 
 async function refreshAssets() {
   await fetchAssets()

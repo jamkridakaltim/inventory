@@ -35,10 +35,10 @@ class ProcurementItemController extends Controller
         StoreProcurementItemRequest $request,
         Procurement $procurement
     ): JsonResponse {
-        if ($procurement->status === 'cancelled') {
+        if ($procurement->status !== 'draft') {
             return response()->json([
                 'success' => false,
-                'message' => 'Pengadaan yang dibatalkan tidak dapat ditambahkan item.',
+                'message' => 'Item hanya dapat ditambahkan pada pengadaan berstatus draft.',
             ], 400);
         }
 
@@ -86,19 +86,14 @@ class ProcurementItemController extends Controller
         UpdateProcurementItemRequest $request,
         ProcurementItem $procurementItem
     ): JsonResponse {
-        if ($procurementItem->procurement->status === 'received') {
+        if ($procurementItem->procurement->status !== 'draft') {
             return response()->json([
                 'success' => false,
-                'message' => 'Item pengadaan yang sudah diterima tidak dapat diubah.',
+                'message' => 'Item hanya dapat diubah pada pengadaan berstatus draft.',
             ], 400);
         }
 
-        $procurementItem->update([
-            'actual_quantity' => $request->actual_quantity,
-            'actual_amount' => $request->actual_amount,
-            'received_at' => $request->received_at,
-            'notes' => $request->notes,
-        ]);
+        $procurementItem->update($request->validated());
 
         return response()->json([
             'success' => true,
@@ -113,10 +108,10 @@ class ProcurementItemController extends Controller
     public function destroy(
         ProcurementItem $procurementItem
     ): JsonResponse {
-        if ($procurementItem->procurement->status === 'received') {
+        if ($procurementItem->procurement->status !== 'draft') {
             return response()->json([
                 'success' => false,
-                'message' => 'Item pengadaan yang sudah diterima tidak dapat dihapus.',
+                'message' => 'Item hanya dapat dihapus pada pengadaan berstatus draft.',
             ], 400);
         }
 

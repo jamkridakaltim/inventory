@@ -21,12 +21,13 @@ class AssetRequestController extends Controller
     public function index(): JsonResponse
     {
         $requests = AssetRequest::with([
-            'requester',
-            'department',
-            'items',
-        ])
-        ->orderByDesc('created_at')
-        ->get();
+    'requester',
+    'department',
+    'items',
+    'procurements.items.requestItem',
+])
+    ->orderByDesc('created_at')
+    ->get();
 
         return response()->json([
             'success' => true,

@@ -31,9 +31,9 @@ class StoreProcurementRequest extends FormRequest
             ],
 
             'status' => [
-                'nullable',
-                'in:draft,ordered,received,cancelled',
-            ],
+    'nullable',
+    'in:draft',
+],
 
             'notes' => [
                 'nullable',

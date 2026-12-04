@@ -15,16 +15,16 @@ class UpdateProcurementItemRequest extends FormRequest
     {
         return [
             'actual_quantity' => [
-    'nullable',
-    'integer',
-    'min:1',
-],
+                'nullable',
+                'integer',
+                'min:1',
+            ],
 
-'actual_amount' => [
-    'nullable',
-    'numeric',
-    'min:0',
-],
+            'actual_amount' => [
+                'nullable',
+                'numeric',
+                'min:0',
+            ],
 
             'received_at' => [
                 'nullable',

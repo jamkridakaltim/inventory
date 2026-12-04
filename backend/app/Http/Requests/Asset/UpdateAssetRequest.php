@@ -15,61 +15,16 @@ class UpdateAssetRequest extends FormRequest
     public function rules(): array
     {
         return [
-
+            // Data utama aset
             'asset_name' => [
                 'required',
                 'string',
                 'max:200',
             ],
 
-            'category_id' => [
-                'required',
-                'integer',
-                'exists:categories,id',
-            ],
-
-            'brand' => [
-                'nullable',
-                'string',
-                'max:100',
-            ],
-
-            'model' => [
-                'nullable',
-                'string',
-                'max:100',
-            ],
-
-            'serial_number' => [
-                'required',
-                'string',
-                'max:100',
-            ],
-
-            'location_id' => [
-                'required',
-                'integer',
-                'exists:locations,id',
-            ],
-
-            'assigned_user_id' => [
-    'required',
-    'integer',
-    Rule::exists('users', 'id')
-        ->where(function ($query) {
-            $query->where('location_id', $this->location_id);
-        }),
-],
-
             'purchase_date' => [
                 'required',
                 'date',
-            ],
-
-            'purchase_proof_number' => [
-                'required',
-                'string',
-                'max:100',
             ],
 
             'acquisition_cost' => [
@@ -89,56 +44,109 @@ class UpdateAssetRequest extends FormRequest
                 ]),
             ],
 
+            // Data tambahan (opsional)
+            'category_id' => [
+                'nullable',
+                'integer',
+                'exists:categories,id',
+            ],
+
+            'brand' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+
+            'model' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+
+            'serial_number' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+
+            'location_id' => [
+                'nullable',
+                'integer',
+                'exists:locations,id',
+            ],
+
+            'assigned_user_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id')
+                    ->where(function ($query) {
+                        if ($this->filled('location_id')) {
+                            $query->where(
+                                'location_id',
+                                $this->input('location_id')
+                            );
+                        }
+                    }),
+            ],
+
+            'purchase_proof_number' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+
             'asset_status' => [
-    'sometimes',
-    Rule::in([
-        'active',
-        'maintenance',
-        'disposed',
-    ]),
-],
+                'sometimes',
+                Rule::in([
+                    'active',
+                    'maintenance',
+                    'disposed',
+                ]),
+            ],
 
             'description' => [
                 'nullable',
                 'string',
             ],
 
-
+            // Bukti pembelian
             'purchase_proof' => [
-    'nullable',
-    'image',
-    'mimes:jpg,jpeg,png',
-    'max:5120',
-],
+                'nullable',
+                'file',
+                'mimes:jpg,jpeg,png,pdf',
+                'max:2048',
+            ],
 
-'photo_asset' => [
-    'nullable',
-    'image',
-    'mimes:jpg,jpeg,png',
-    'max:5120',
-],
+            // Foto aset
+            'photo_asset' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png',
+                'max:2048',
+            ],
 
-'photo_sticker' => [
-    'nullable',
-    'image',
-    'mimes:jpg,jpeg,png',
-    'max:5120',
-],
+            'photo_sticker' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png',
+                'max:2048',
+            ],
 
-'photo_location' => [
-    'nullable',
-    'image',
-    'mimes:jpg,jpeg,png',
-    'max:5120',
-],
+            'photo_location' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png',
+                'max:2048',
+            ],
 
-'photo_memo' => [
-    'nullable',
-    'image',
-    'mimes:jpg,jpeg,png',
-    'max:5120',
-],
+            'photo_memo' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png',
+                'max:2048',
+            ],
 
+            'memo_number' => ['nullable', 'string', 'max:100'],
         ];
     }
 }

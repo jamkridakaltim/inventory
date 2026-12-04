@@ -263,8 +263,9 @@ public function receive(Procurement $procurement): JsonResponse
                 $createdAssets[] = $asset;
             }
 
-            // Tandai item pengajuan ini sebagai sudah diproses
-        $procurementItem->update([
+            // Perbarui status dan nilai realisasi pada item pengajuan
+$requestItem->update([
+    'actual_amount' => $procurementItem->actual_amount,
     'item_status' => 'procured',
 ]);
         }
