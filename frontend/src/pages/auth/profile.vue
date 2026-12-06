@@ -237,7 +237,7 @@ async function getProfile() {
     const user = response.data.data
 
     // Simpan role user
-    roleId.value = user.role_id
+    roleId.value = Number(user.role_id)
 
     // Isi data profile
     profile.value.name = user.full_name

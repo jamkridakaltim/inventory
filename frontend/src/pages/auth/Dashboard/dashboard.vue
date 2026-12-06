@@ -10,19 +10,31 @@
           </div>
         </div>
 
-        <nav class="sidebar-nav">
-          <button
-            v-for="menu in menus"
-            :key="menu.label"
-            class="nav-item"
-            :class="{ active: activeMenu === menu.label }"
-            type="button"
-            @click="handleMenuClick(menu)"
-          >
-            <span class="nav-icon">{{ menu.icon }}</span>
-            <span>{{ menu.label }}</span>
-          </button>
-        </nav>
+        
+<nav class="sidebar-nav">
+  <button
+    v-for="menu in menus"
+    :key="menu.label"
+    class="nav-item"
+    :class="{ active: activeMenu === menu.label }"
+    type="button"
+    @click="handleMenuClick(menu)"
+  >
+    <span class="nav-icon">{{ menu.icon }}</span>
+    <span>{{ menu.label }}</span>
+  </button>
+
+  <!-- LOGOUT -->
+  <button
+    class="nav-item logout-item"
+    type="button"
+    @click="logout"
+  >
+    <span class="nav-icon">↪</span>
+    <span>Logout</span>
+  </button>
+</nav>
+
 
       </aside>
 
@@ -34,15 +46,6 @@
               <h2 class="fw-bold mb-0">Selamat Datang, {{ userName }}</h2>
             </div>
             <div class="d-flex gap-2 flex-wrap mt-3 mt-md-0">
-              <button
-    v-if="user?.role_id === 1"
-    @click="router.push('/daftaraset')"
->
-    Daftar Aset
-</button>
-              <button class="btn btn-outline-danger" @click="logout">
-                Logout
-              </button>
             </div>
           </div>
 
@@ -1316,4 +1319,15 @@ async function logout() {
     padding: 8px 8px 24px;
   }
 }
+
+.logout-item {
+  margin-top: 10px;
+  color: #fca5a5;
+}
+
+.logout-item:hover {
+  background: rgba(220, 38, 38, 0.15);
+  color: #fff;
+}
+
 </style>

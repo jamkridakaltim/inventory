@@ -11,18 +11,27 @@
         </div>
 
         <nav class="sidebar-nav">
-          <button
-            v-for="menu in menus"
-            :key="menu.label"
-            class="nav-item"
-            :class="{ active: activeMenu === menu.label }"
-            type="button"
-            @click="handleMenuClick(menu)"
-          >
-            <span class="nav-icon">{{ menu.icon }}</span>
-            <span>{{ menu.label }}</span>
-          </button>
-        </nav>
+  <button
+    v-for="menu in menus"
+    :key="menu.label"
+    class="nav-item"
+    :class="{ active: activeMenu === menu.label }"
+    type="button"
+    @click="handleMenuClick(menu)"
+  >
+    <span class="nav-icon">{{ menu.icon }}</span>
+    <span>{{ menu.label }}</span>
+  </button>
+
+  <button
+    class="nav-item logout-item"
+    type="button"
+    @click="logout"
+  >
+    <span class="nav-icon">↪</span>
+    <span>Logout</span>
+  </button>
+</nav>
       </aside>
 
       <main class="main-content">
@@ -270,7 +279,6 @@ const activeMenu = ref('Input Aset')
 
 const menus = [
   { label: 'Dashboard', icon: '◉', path: '/dashboard' },
-  { label: 'Persetujuan', icon: '✎', path: '/direktur' },
   { label: 'Laporan/Memo', icon: '▤', path: '/report' },
   { label: 'Daftar Aset', icon: '📋', path: '/daftaraset' },
   { label: 'Input Aset', icon: '✚', path: '/inputaset' },
@@ -282,6 +290,29 @@ function handleMenuClick(menu) {
   router.push(menu.path)
 }
 
+async function logout() {
+  const token = getToken()
+
+  try {
+    await fetch('http://127.0.0.1:8000/api/logout', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`
+      }
+    })
+  } catch (error) {
+    console.error('Logout error:', error)
+  } finally {
+    localStorage.removeItem('token')
+    localStorage.removeItem('access_token')
+    localStorage.removeItem('auth_token')
+    localStorage.removeItem('user')
+    localStorage.removeItem('loggedInUserEmail')
+
+    router.push('/login')
+  }
+}
 
 /*
 |--------------------------------------------------------------------------
@@ -909,6 +940,16 @@ onMounted(async () => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.logout-item {
+  margin-top: 10px;
+  color: #fca5a5;
+}
+
+.logout-item:hover {
+  background: rgba(220, 38, 38, 0.15);
+  color: #fff;
 }
 
 .main-content {

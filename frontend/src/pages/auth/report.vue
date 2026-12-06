@@ -33,12 +33,10 @@
         </thead>
         <tbody>
           <tr v-for="item in printRows" :key="item.id">
-            <td>{{ item.name }}</td>
+            <td>{{ item.memoName }}</td>
             <td>{{ item.unitKerja }}</td>
             <td class="memo-table__currency">{{ formatCurrency(item.pengajuan) }}</td>
-            <td class="memo-table__currency">
-  {{ item.realisasi > 0 ? formatCurrency(item.realisasi) : '-' }}
-</td>
+            <td class="memo-table__currency"></td>
             <td></td>
           </tr>
           <tr v-if="printRows.length === 0">
@@ -49,7 +47,7 @@
           <tr>
             <th colspan="2">Total</th>
             <th class="memo-table__currency">{{ formatCurrency(totalPengajuan) }}</th>
-            <th class="memo-table__currency">{{ formatCurrency(totalRealisasi) }}</th>
+            <th class="memo-table__currency"></th>
             <th></th>
           </tr>
         </tfoot>
@@ -95,19 +93,30 @@
           </div>
         </div>
 
-        <nav class="sidebar-nav">
-          <button
-            v-for="menu in menus"
-            :key="menu.label"
-            class="nav-item"
-            :class="{ active: activeMenu === menu.label }"
-            type="button"
-            @click="handleMenuClick(menu)"
-          >
-            <span class="nav-icon">{{ menu.icon }}</span>
-            <span>{{ menu.label }}</span>
-          </button>
-        </nav>
+        
+<nav class="sidebar-nav">
+  <button
+    v-for="menu in menus"
+    :key="menu.label"
+    class="nav-item"
+    :class="{ active: activeMenu === menu.label }"
+    type="button"
+    @click="handleMenuClick(menu)"
+  >
+    <span class="nav-icon">{{ menu.icon }}</span>
+    <span>{{ menu.label }}</span>
+  </button>
+
+  <button
+    class="nav-item logout-item"
+    type="button"
+    @click="logout"
+  >
+    <span class="nav-icon">↪</span>
+    <span>Logout</span>
+  </button>
+</nav>
+
       </aside>
 
       <main class="main-content">
@@ -129,7 +138,11 @@
                 </svg>
                 Cetak Terpilih ({{ selectedIds.length }})
               </button>
-              <button class="btn btn-primary" @click="printReport">
+              <button
+  class="btn btn-primary"
+  :disabled="printableSubmissions.length === 0"
+  @click="printReport"
+>
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1">
                   <path d="M6 9V2h12v7" />
                   <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
@@ -240,11 +253,12 @@
                     >
                       <td class="no-print">
                         <input
-                          type="checkbox"
-                          class="form-check-input"
-                          :value="item.id"
-                          v-model="selectedIds"
-                        />
+  type="checkbox"
+  class="form-check-input"
+  :value="item.id"
+  v-model="selectedIds"
+  :disabled="item.status !== 'Disetujui'"
+/>
                       </td>
                       <td class="fw-semibold">{{ item.name }}</td>
                       <td>{{ item.kategori }}</td>
@@ -281,7 +295,6 @@ const activeMenu = ref('Laporan/Memo')
 
 const menus = [
   { label: 'Dashboard', icon: '◉', path: '/dashboard' },
-  { label: 'Persetujuan', icon: '✎', path: '/direktur' },
   { label: 'Laporan/Memo', icon: '▤', path: '/report' },
   { label: 'Daftar Aset', icon: '📋', path: '/daftaraset' },
   { label: 'Input Aset', icon: '✚', path: '/inputaset' },
@@ -291,6 +304,20 @@ const menus = [
 function handleMenuClick(menu) {
   router.push(menu.path)
   activeMenu.value = menu.label
+}
+
+async function logout() {
+  try {
+    await api.post('/logout')
+  } catch (error) {
+    console.error('Logout error:', error)
+  } finally {
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+    localStorage.removeItem('loggedInUserEmail')
+
+    router.push('/login')
+  }
 }
 
 const search = ref('')
@@ -369,13 +396,17 @@ const submissions = computed(() => {
           0
         )
 
-      return {
-        id: `${request.id}-${item.id}`,
-        requestId: request.id,
-        requestItemId: item.id,
+      const quantity = Number(item.quantity) || 1
 
-        name: item.item_name ?? '-',
-        kategori: item.unit_name ?? '-',
+return {
+  id: `${request.id}-${item.id}`,
+  requestId: request.id,
+  requestItemId: item.id,
+
+  name: item.item_name ?? '-',
+  memoName: `${item.item_name ?? '-'} x ${quantity}`,
+  quantity,
+  kategori: item.unit_name ?? '-',
 
         pengaju:
           request.requester?.name ??
@@ -398,7 +429,7 @@ const submissions = computed(() => {
         status: translateStatus(request.status),
         catatan: request.notes ?? '-',
 
-        pengajuan: Number(item.requested_amount) || 0,
+        pengajuan: (Number(item.requested_amount) || 0) * quantity,
         realisasi: realizedAmount
       }
     })
@@ -423,6 +454,12 @@ const filteredSubmissions = computed(() => {
 
     return matchesQuery && matchesStatus
   })
+})
+
+const printableSubmissions = computed(() => {
+  return filteredSubmissions.value.filter(
+    (item) => item.status === 'Disetujui'
+  )
 })
 
 function statusBadgeClass(status) {
@@ -466,11 +503,13 @@ const memoNumber = computed(() => {
 const printRows = computed(() => {
   if (isPrintingSelected.value) {
     return submissions.value.filter(
-      (item) => selectedIds.value.includes(item.id)
+      (item) =>
+        selectedIds.value.includes(item.id) &&
+        item.status === 'Disetujui'
     )
   }
 
-  return filteredSubmissions.value
+  return printableSubmissions.value
 })
 
 const totalPengajuan = computed(() => {
@@ -495,21 +534,25 @@ function formatCurrency(value) {
 }
 
 const isAllSelected = computed(() => {
-  return filteredSubmissions.value.length > 0 &&
-    filteredSubmissions.value.every(
+  return printableSubmissions.value.length > 0 &&
+    printableSubmissions.value.every(
       (item) => selectedIds.value.includes(item.id)
     )
 })
 
 function toggleSelectAll() {
   if (isAllSelected.value) {
-    const idsOnPage = filteredSubmissions.value.map((item) => item.id)
+    const idsOnPage = printableSubmissions.value.map(
+      (item) => item.id
+    )
 
     selectedIds.value = selectedIds.value.filter(
       (id) => !idsOnPage.includes(id)
     )
   } else {
-    const idsOnPage = filteredSubmissions.value.map((item) => item.id)
+    const idsOnPage = printableSubmissions.value.map(
+      (item) => item.id
+    )
 
     selectedIds.value = Array.from(
       new Set([...selectedIds.value, ...idsOnPage])
@@ -523,7 +566,13 @@ function printReport() {
 }
 
 async function printSelected() {
-  if (selectedIds.value.length === 0) return
+  const approvedSelected = submissions.value.filter(
+    (item) =>
+      selectedIds.value.includes(item.id) &&
+      item.status === 'Disetujui'
+  )
+
+  if (approvedSelected.length === 0) return
 
   isPrintingSelected.value = true
   await nextTick()
@@ -621,6 +670,16 @@ window.addEventListener('afterprint', () => {
 
 .nav-icon svg {
   display: block;
+}
+
+.logout-item {
+  margin-top: 10px;
+  color: #fca5a5;
+}
+
+.logout-item:hover {
+  background: rgba(220, 38, 38, 0.15);
+  color: #fff;
 }
 
 .main-content {
