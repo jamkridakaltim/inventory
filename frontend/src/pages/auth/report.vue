@@ -1,24 +1,41 @@
 <template>
   <div class="report-page">
-    <section class="memo-document" aria-label="Internal memo untuk dicetak">
+    <section
+  v-for="memo in memoDocuments"
+  :key="memo.requestId"
+  class="memo-document"
+  aria-label="Internal memo untuk dicetak"
+>
       <h1>INTERNAL MEMO</h1>
 
       <div class="memo-meta">
-        <div class="memo-meta__label">Nomor</div><div class="memo-meta__colon">:</div><div>{{ memoNumber }}</div>
-        <div class="memo-meta__label">Tanggal</div><div class="memo-meta__colon">:</div><div>{{ memoDate }}</div>
-        <div class="memo-meta__label">Kepada Yth</div><div class="memo-meta__colon">:</div><div>Direktur Utama PT. Jamkrida Kaltim</div>
-        <div class="memo-meta__label">Dari</div><div class="memo-meta__colon">:</div><div>Bagian Administrasi Umum, SDM dan IT</div>
-        <div class="memo-meta__label">Perihal</div><div class="memo-meta__colon">:</div><div>Permohonan Pengadaan Aset dan Inventaris Kantor</div>
-      </div>
+  <div class="memo-meta__label">Nomor</div>
+  <div class="memo-meta__colon">:</div>
+  <div>{{ memo.memoNumber }}</div>
+
+  <div class="memo-meta__label">Tanggal</div>
+  <div class="memo-meta__colon">:</div>
+  <div>{{ memo.memoDate }}</div>
+
+  <div class="memo-meta__label">Kepada Yth</div>
+  <div class="memo-meta__colon">:</div>
+  <div>{{ memo.recipientName }}</div>
+
+  <div class="memo-meta__label">Dari</div>
+  <div class="memo-meta__colon">:</div>
+  <div>{{ memo.senderName }}</div>
+
+  <div class="memo-meta__label">Perihal</div>
+  <div class="memo-meta__colon">:</div>
+  <div>{{ memo.subject }}</div>
+</div>
 
       <div class="memo-rule"></div>
 
       <p>Dengan Hormat,</p>
-      <p>
-        Dalam rangka mendukung kegiatan operasional PT. Jamkrida Kaltim, bersama ini kami
-        mengajukan permohonan pengadaan aset dan inventaris kantor untuk menunjang sarana
-        dan prasarana yang dibutuhkan.
-      </p>
+      <p class="memo-request-notes">
+  {{ memo.notes || '-' }}
+</p>
       <p>Adapun rincian biaya tersebut adalah sebagai berikut:</p>
 
       <table class="memo-table">
@@ -32,21 +49,21 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="item in printRows" :key="item.id">
+          <tr v-for="item in memo.rows" :key="item.id">
             <td>{{ item.memoName }}</td>
             <td>{{ item.unitKerja }}</td>
             <td class="memo-table__currency">{{ formatCurrency(item.pengajuan) }}</td>
             <td class="memo-table__currency"></td>
             <td></td>
           </tr>
-          <tr v-if="printRows.length === 0">
+          <tr v-if="memo.rows.length === 0">
             <td colspan="5" class="memo-table__empty">Tidak ada pengajuan yang dipilih.</td>
           </tr>
         </tbody>
         <tfoot>
           <tr>
             <th colspan="2">Total</th>
-            <th class="memo-table__currency">{{ formatCurrency(totalPengajuan) }}</th>
+            <th class="memo-table__currency">{{ formatCurrency(memo.totalPengajuan) }}</th>
             <th class="memo-table__currency"></th>
             <th></th>
           </tr>
@@ -59,7 +76,7 @@
         <strong>PT. JAMKRIDA KALTIM</strong>
         <span>Pemohon,</span>
         <strong class="memo-signature-name">BAGIAN PENGAJUAN ASET</strong>
-        <strong>Administrasi Umum, SDM dan IT</strong>
+        <strong>{{ memo.senderName }}</strong>
       </div>
 
       <div class="memo-approval">
@@ -403,6 +420,14 @@ return {
   requestId: request.id,
   requestItemId: item.id,
 
+  requestId: request.id,
+memoNumber: request.memo_number ?? '-',
+requestDate: request.request_date ?? null,
+recipientName: request.recipient_name ?? '-',
+senderName: request.sender_name ?? '-',
+subject: request.subject ?? '-',
+notes: request.notes ?? '',
+
   name: item.item_name ?? '-',
   memoName: `${item.item_name ?? '-'} x ${quantity}`,
   quantity,
@@ -413,10 +438,7 @@ return {
           request.requester?.full_name ??
           '-',
 
-        unitKerja:
-          request.department?.name ??
-          request.department?.department_name ??
-          '-',
+        unitKerja: item.unit_name ?? '-',
 
         tanggal: request.request_date
           ? new Date(request.request_date).toLocaleDateString('id-ID', {
@@ -480,24 +502,9 @@ const printedAt = computed(() => {
   })
 })
 
-const memoDate = computed(() => {
-  return new Date().toLocaleDateString('id-ID', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  })
-})
 
-// Nomor memo tetap mengikuti format yang sudah digunakan sebelumnya
-const memoNumber = computed(() => {
-  const date = new Date()
-  const romanMonths = [
-    'I', 'II', 'III', 'IV', 'V', 'VI',
-    'VII', 'VIII', 'IX', 'X', 'XI', 'XII'
-  ]
 
-  return `/JK-KP/IM/${romanMonths[date.getMonth()]}/${date.getFullYear()}`
-})
+
 
 // Data yang ditampilkan ketika mencetak memo
 const printRows = computed(() => {
@@ -510,6 +517,51 @@ const printRows = computed(() => {
   }
 
   return printableSubmissions.value
+})
+
+function formatMemoDate(value) {
+  if (!value) return '-'
+
+  const date = new Date(value)
+
+  if (Number.isNaN(date.getTime())) {
+    return '-'
+  }
+
+  return date.toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  })
+}
+
+const memoDocuments = computed(() => {
+  const grouped = new Map()
+
+  printRows.value.forEach((item) => {
+    const key = String(item.requestId)
+
+    if (!grouped.has(key)) {
+      grouped.set(key, {
+        requestId: item.requestId,
+        memoNumber: item.memoNumber,
+        memoDate: formatMemoDate(item.requestDate),
+        recipientName: item.recipientName,
+        senderName: item.senderName,
+        subject: item.subject,
+        notes: item.notes,
+        rows: [],
+        totalPengajuan: 0
+      })
+    }
+
+    const memo = grouped.get(key)
+
+    memo.rows.push(item)
+    memo.totalPengajuan += item.pengajuan
+  })
+
+  return Array.from(grouped.values())
 })
 
 const totalPengajuan = computed(() => {
@@ -916,5 +968,14 @@ window.addEventListener('afterprint', () => {
   .table {
     font-size: 12px;
   }
+
+  .memo-document + .memo-document {
+  page-break-before: always;
+  break-before: page;
+}
+
+.memo-request-notes {
+  white-space: pre-line;
+}
 }
 </style>

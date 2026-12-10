@@ -183,7 +183,7 @@
           </div>
 
           <div class="row g-4 mb-4 submission-history">
-            <div class="col-12 col-lg-8">
+            <div class="col-12">
               <div class="card shadow-sm border-0">
                 <div class="card-body">
                   <div class="d-flex justify-content-between align-items-center mb-3">
@@ -229,19 +229,9 @@
                                   <circle cx="12" cy="12" r="3" />
                                 </svg>
                               </button>
+                            
                               <button
-                                class="btn-edit"
-                                type="button"
-                                title="Edit aset"
-                                aria-label="Edit aset"
-                                @click="editAsset(submissionEntry)"
-                              >
-                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                  <path d="M12 20h9" />
-                                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                                </svg>
-                              </button>
-                              <button
+                              v-if="submissionEntry.rawStatus === 'draft'"
                                 class="btn-delete"
                                 type="button"
                                 title="Hapus aset"
@@ -458,23 +448,7 @@
               </div>
             </div>
 
-            <div class="col-12 col-lg-4">
-              <div class="card shadow-sm border-0 mb-4">
-                <div class="card-body">
-                  <h5 class="fw-bold mb-3">History Hari Ini</h5>
-                  <ul class="list-group list-group-flush">
-                    <li v-for="activity in activities" :key="activity.text + activity.date" class="list-group-item px-0">
-                      <div class="d-flex justify-content-between align-items-start gap-2">
-                        <div>
-                          <div class="fw-semibold"><span class="text-muted me-2">{{ activity.date }}</span>{{ activity.text }}</div>
-                        </div>
-                        <span class="badge bg-light text-dark">{{ activity.type || '' }}</span>
-                      </div>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </div>
+            
           </div>
           </div>
         </div>
@@ -938,11 +912,15 @@ function mapAssetRequest(item) {
     purchaseDate:
       formatDate(item.request_date),
 
+    rawStatus: item.status,
+
     status:
       mapStatus(item.status),
 
     statusClass:
       getStatusClass(item.status),
+    
+    
 
     purpose:
       item.subject ||
@@ -1025,12 +1003,6 @@ function formatDate(date) {
   })
 }
 
-const activities = [
-  { text: 'Laptop, Drone', date: '12-01-2024'},
-  { text: 'Printer', date: '12-01-2024'},
-  { text: 'Meja Kerja', date: '12-01-2024'},
-  { text: 'Kursi Kantor', date: '12-01-2024'}
-]
 
 function formatPrice(value) {
   return new Intl.NumberFormat('id-ID', {
@@ -1104,12 +1076,28 @@ function deleteAsset(submissionEntry) {
   assetToDelete.value = submissionEntry
 }
 
-function confirmDeleteAsset() {
-  const targetIndex = assets.value.indexOf(assetToDelete.value)
-  if (targetIndex !== -1) {
-    assets.value.splice(targetIndex, 1)
+async function confirmDeleteAsset() {
+  if (!assetToDelete.value) return
+
+  try {
+    await api.delete(
+      `/asset-requests/${assetToDelete.value.id}`
+    )
+
+    alert('Pengajuan berhasil dihapus.')
+
+    assetToDelete.value = null
+
+    await getAssetRequests()
+
+  } catch (error) {
+    console.error('DELETE ASSET REQUEST ERROR:', error)
+
+    alert(
+      error.response?.data?.message ||
+      'Gagal menghapus pengajuan.'
+    )
   }
-  assetToDelete.value = null
 }
 
 function cancelDeleteAsset() {

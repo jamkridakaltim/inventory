@@ -216,6 +216,76 @@
                   <p class="text-muted small mb-1">Harga</p>
                   <p class="fw-semibold mb-0">{{ formatPrice(selectedAsset.price) }}</p>
                 </div>
+
+<!-- FOTO DOKUMENTASI ASET -->
+<div class="mt-4">
+
+  <!-- BUKTI PEMBELIAN -->
+<div class="mt-4">
+  <h6 class="fw-bold mb-3">Bukti Pembelian</h6>
+
+  <div v-if="selectedAsset.purchaseProofUrl">
+    <!-- Jika file PDF -->
+    <iframe
+      v-if="isPdfFile(selectedAsset.purchaseProofUrl)"
+      :src="getPhotoUrl(selectedAsset.purchaseProofUrl)"
+      class="purchase-proof-frame"
+      title="Bukti Pembelian"
+    ></iframe>
+
+    <!-- Jika file JPG atau PNG -->
+    <img
+      v-else
+      :src="getPhotoUrl(selectedAsset.purchaseProofUrl)"
+      alt="Bukti Pembelian"
+      class="detail-photo"
+    />
+
+    <a
+      :href="getPhotoUrl(selectedAsset.purchaseProofUrl)"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="btn btn-outline-primary btn-sm mt-2"
+    >
+      Buka Bukti Pembelian
+    </a>
+  </div>
+
+  <p v-else class="text-muted small">
+    Belum ada bukti pembelian.
+  </p>
+</div>
+
+  <h6 class="fw-bold mb-3">Foto Dokumentasi Aset</h6>
+
+  <div
+    v-if="selectedAsset.photos && selectedAsset.photos.length"
+    class="row g-3"
+  >
+    <div
+      v-for="photo in selectedAsset.photos"
+      :key="photo.id"
+      class="col-12 col-sm-6"
+    >
+      <div class="detail-photo-card">
+        <p class="fw-semibold mb-2">
+          {{ getPhotoLabel(photo.photo_type) }}
+        </p>
+
+        <img
+          :src="getPhotoUrl(photo.photo_url)"
+          :alt="getPhotoLabel(photo.photo_type)"
+          class="detail-photo"
+        />
+      </div>
+    </div>
+  </div>
+
+  <p v-else class="text-muted small mb-0">
+    Belum ada foto dokumentasi aset.
+  </p>
+</div>
+
               </div>
             </div>
           </div>
@@ -408,9 +478,59 @@ function formatPrice(value) {
   }).format(value)
 }
 
-function viewAsset(asset) {
-  selectedAsset.value = asset
+
+async function viewAsset(asset) {
+  try {
+    const response = await api.get(`/assets/${asset.id}`)
+
+    if (!response.data.success) {
+      alert(response.data.message || 'Gagal mengambil detail aset.')
+      return
+    }
+
+    const detail = response.data.data
+
+    selectedAsset.value = {
+  ...asset,
+  photos: detail.photos || [],
+  purchaseProofUrl: detail.purchase_proof_url || null
 }
+
+  } catch (error) {
+    console.error('Gagal mengambil detail aset:', error)
+
+    alert(
+      error.response?.data?.message ||
+      'Terjadi kesalahan saat mengambil detail aset.'
+    )
+  }
+}
+
+function getPhotoLabel(type) {
+  const labels = {
+    asset: 'Foto Aset',
+    sticker: 'Foto Letak Stiker Aset',
+    location: 'Foto Lokasi Aset',
+    memo: 'Foto Memo'
+  }
+
+  return labels[type] || 'Foto Lainnya'
+}
+
+function getPhotoUrl(url) {
+  if (!url) return ''
+
+  if (url.startsWith('http')) {
+    return url
+  }
+
+  return `http://127.0.0.1:8000${url}`
+}
+
+function isPdfFile(url) {
+  return /\.pdf(?:$|\?)/i.test(url || '')
+}
+
 
 function editAsset(asset) {
   router.push({ path: '/inputaset', query: { editId: asset.id } })
@@ -731,4 +851,36 @@ function goToInputAset() {
   border-color: #ef4444;
   color: #ef4444;
 }
+
+.detail-photo-card {
+  height: 100%;
+  padding: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.detail-photo {
+  display: block;
+  width: 100%;
+  height: 220px;
+  object-fit: contain;
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.asset-modal-card {
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.purchase-proof-frame {
+  width: 100%;
+  height: 350px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
 </style>
