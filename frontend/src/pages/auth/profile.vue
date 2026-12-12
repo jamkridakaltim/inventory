@@ -126,7 +126,25 @@ import axios from 'axios'
 
 const router = useRouter()
 const activeMenu = ref('Profile')
-const roleId = ref(null)
+
+// Ambil role dari localStorage agar sidebar langsung tampil
+function getInitialRoleId() {
+  const savedUser = localStorage.getItem('user')
+
+  if (!savedUser) return null
+
+  try {
+    const user = JSON.parse(savedUser)
+    const id = Number(user?.role_id)
+
+    return Number.isInteger(id) && id > 0 ? id : null
+  } catch (error) {
+    console.error('Gagal membaca role user:', error)
+    return null
+  }
+}
+
+const roleId = ref(getInitialRoleId())
 
 const allMenus = [
   { label: 'Dashboard', icon: '◉', path: '/dashboard', roles: [1, 2] },

@@ -84,22 +84,29 @@
                 <span class="badge rounded-pill" :class="asset.statusClass">{{ asset.status }}</span>
               </div>
 
-              <div class="pimpinan-info-row">
-                <span class="text-muted">Kategori:</span>
-                <span>{{ asset.kategori }}</span>
-              </div>
-              <div class="pimpinan-info-row">
-                <span class="text-muted">Lokasi:</span>
-                <span>{{ asset.lokasi }}</span>
-              </div>
-              <div class="pimpinan-info-row">
-                <span class="text-muted">Pemakai:</span>
-                <span>{{ asset.pemakai }}</span>
-              </div>
-              <div class="pimpinan-info-row">
-                <span class="text-muted">Harga:</span>
-                <span class="fw-semibold text-primary">{{ formatPrice(asset.harga) }}</span>
-              </div>
+              
+<div class="pimpinan-info-row">
+  <span class="text-muted">Unit Kerja:</span>
+  <span>{{ asset.unitKerja }}</span>
+</div>
+
+<div class="pimpinan-info-row">
+  <span class="text-muted">Kepada Yth:</span>
+  <span>{{ asset.recipientName }}</span>
+</div>
+
+<div class="pimpinan-info-row">
+  <span class="text-muted">Pengaju:</span>
+  <span>{{ asset.requesterName }}</span>
+</div>
+
+<div class="pimpinan-info-row">
+  <span class="text-muted">Harga:</span>
+  <span class="fw-semibold text-primary">
+    {{ formatPrice(asset.harga) }}
+  </span>
+</div>
+
 
               <div class="d-flex justify-content-end gap-3 pt-3 mt-2 pimpinan-actions">
   <button
@@ -135,59 +142,130 @@
             Tidak ada aset yang cocok dengan pencarian.
           </div>
 
-          <div v-if="selectedPimpinanAsset" class="asset-modal-backdrop" @click.self="selectedPimpinanAsset = null">
-            <div class="asset-modal-card">
-              <div class="d-flex justify-content-between align-items-start mb-3">
-                <div>
-                  <h6 class="fw-bold mb-1">Detail Aset</h6>
-                  <p class="text-muted small mb-0">Informasi lengkap untuk aset yang dipilih</p>
-                </div>
-                <button class="btn btn-close" @click="selectedPimpinanAsset = null"></button>
-              </div>
-              <div class="row g-3">
-                <div class="col-12 col-md-6">
-                  <p class="small text-muted mb-1">Nama Aset</p>
-                  <p class="fw-semibold mb-0">{{ selectedPimpinanAsset.name }}</p>
-                </div>
-                <div class="col-12 col-md-6">
-                  <p class="small text-muted mb-1">Kategori</p>
-                  <p class="fw-semibold mb-0">{{ selectedPimpinanAsset.kategori }}</p>
-                </div>
-                <div class="col-12 col-md-6">
-                  <p class="small text-muted mb-1">Harga</p>
-                  <p class="fw-semibold mb-0">{{ formatPrice(selectedPimpinanAsset.harga) }}</p>
-                </div>
-                <div class="col-12 col-md-6">
-                  <p class="small text-muted mb-1">Lokasi</p>
-                  <p class="fw-semibold mb-0">{{ selectedPimpinanAsset.lokasi }}</p>
-                </div>
-                <div class="col-12 col-md-6">
-                  <p class="small text-muted mb-1">Pemilik / PIC</p>
-                  <p class="fw-semibold mb-0">{{ selectedPimpinanAsset.pemakai }}</p>
-                </div>
-                <div class="col-12 col-md-6">
-                  <p class="small text-muted mb-1">Tanggal Pembelian</p>
-                  <p class="fw-semibold mb-0">{{ selectedPimpinanAsset.purchaseDate }}</p>
-                </div>
-                <div class="col-12 col-md-6">
-                  <p class="small text-muted mb-1">Kondisi</p>
-                  <p class="fw-semibold mb-0">{{ selectedPimpinanAsset.condition }}</p>
-                </div>
-                <div class="col-12 col-md-6">
-                  <p class="small text-muted mb-1">Keperluan</p>
-                  <p class="fw-semibold mb-0">{{ selectedPimpinanAsset.purpose }}</p>
-                </div>
-                <div class="col-12">
-                  <p class="small text-muted mb-1">Catatan</p>
-                  <p class="fw-semibold mb-0">{{ selectedPimpinanAsset.notes }}</p>
-                </div>
-                <div class="col-12">
-                  <p class="small text-muted mb-1">Deskripsi</p>
-                  <p class="fw-semibold mb-0">{{ selectedPimpinanAsset.description }}</p>
-                </div>
-              </div>
-            </div>
-          </div>
+<div
+  v-if="selectedPimpinanAsset"
+  class="asset-modal-backdrop"
+  @click.self="selectedPimpinanAsset = null"
+>
+<div class="asset-modal-card">
+  <div class="d-flex justify-content-between align-items-start mb-3">
+    <div>
+      <h6 class="fw-bold mb-1">Detail Pengajuan</h6>
+      <p class="text-muted small mb-0">
+        Informasi lengkap pengajuan barang
+      </p>
+    </div>
+
+    <button
+      class="btn btn-close"
+      @click="selectedPimpinanAsset = null"
+    ></button>
+  </div>
+
+  <div class="row g-3">
+
+    <div class="col-12 col-md-6">
+      <p class="small text-muted mb-1">Nomor Memo</p>
+      <p class="fw-semibold mb-0">
+        {{ selectedPimpinanAsset.memoNumber }}
+      </p>
+    </div>
+
+    <div class="col-12 col-md-6">
+      <p class="small text-muted mb-1">Tanggal Pengajuan</p>
+      <p class="fw-semibold mb-0">
+        {{ formatRequestDate(selectedPimpinanAsset.requestDate) }}
+      </p>
+    </div>
+
+    <div class="col-12 col-md-6">
+      <p class="small text-muted mb-1">Kepada Yth</p>
+      <p class="fw-semibold mb-0">
+        {{ selectedPimpinanAsset.recipientName }}
+      </p>
+    </div>
+
+    <div class="col-12 col-md-6">
+      <p class="small text-muted mb-1">Dari Bagian</p>
+      <p class="fw-semibold mb-0">
+        {{ selectedPimpinanAsset.senderName }}
+      </p>
+    </div>
+
+    <div class="col-12 col-md-6">
+      <p class="small text-muted mb-1">Pengaju</p>
+      <p class="fw-semibold mb-0">
+        {{ selectedPimpinanAsset.requesterName }}
+      </p>
+    </div>
+
+    <div class="col-12 col-md-6">
+      <p class="small text-muted mb-1">Status</p>
+      <span
+        class="badge rounded-pill"
+        :class="selectedPimpinanAsset.statusClass"
+      >
+        {{ selectedPimpinanAsset.status }}
+      </span>
+    </div>
+
+    <div class="col-12">
+      <p class="small text-muted mb-1">Deskripsi</p>
+      <p class="fw-semibold mb-0">
+        {{ selectedPimpinanAsset.description }}
+      </p>
+    </div>
+
+    <div class="col-12">
+      <p class="small text-muted mb-1">Catatan</p>
+      <p class="fw-semibold mb-0">
+        {{ selectedPimpinanAsset.notes }}
+      </p>
+    </div>
+
+    <div class="col-12">
+      <p class="fw-bold mb-2">Daftar Barang</p>
+
+      <div class="table-responsive">
+        <table class="table table-sm table-bordered align-middle">
+          <thead>
+            <tr>
+              <th>Nama Barang</th>
+              <th>Unit Kerja</th>
+              <th>Qty</th>
+              <th>Pengajuan</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr
+              v-for="item in selectedPimpinanAsset.items"
+              :key="item.id"
+            >
+              <td>{{ item.name }}</td>
+              <td>{{ item.unit }}</td>
+              <td>{{ item.quantity }}</td>
+              <td class="text-end">
+                {{ formatPrice(item.price * item.quantity) }}
+              </td>
+            </tr>
+          </tbody>
+
+          <tfoot>
+            <tr>
+              <th colspan="3">Total</th>
+              <th class="text-end">
+                {{ formatPrice(selectedPimpinanAsset.harga) }}
+              </th>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 
           <div v-if="pimpinanAssetToApprove" class="asset-modal-backdrop" @click.self="cancelPimpinanApprove">
             <div class="asset-modal-card asset-modal-card-sm">
@@ -364,6 +442,7 @@ function mapStatus(status) {
   }
 }
 
+
 function mapAssetRequest(request) {
   const items = request.items ?? []
 
@@ -374,42 +453,66 @@ function mapAssetRequest(request) {
 
   const totalPrice = items.reduce(
     (total, item) =>
-      total + Number(item.requested_amount || 0) *
+      total +
+      Number(item.requested_amount || 0) *
       Number(item.quantity || 1),
     0
   )
 
   const status = mapStatus(request.status)
 
+  const itemNames = items
+    .map(item => item.item_name)
+    .filter(Boolean)
+    .join(', ')
+
+  const unitKerja = [
+    ...new Set(
+      items
+        .map(item => item.unit_name)
+        .filter(Boolean)
+    )
+  ].join(', ')
+
   return {
     id: request.id,
     memoNumber: request.memo_number ?? '-',
-    name: request.subject ?? '-',
+
+    // Nama pengajuan diambil dari nama barang
+    name: itemNames || '-',
 
     rawStatus: request.status,
     status: status.label,
     statusClass: status.class,
 
-    kategori: request.department?.name ?? '-',
-    lokasi: request.recipient_name ?? '-',
-    pemakai: request.requester?.full_name ?? '-',
+    // Informasi pengajuan
+    unitKerja: unitKerja || '-',
+    recipientName: request.recipient_name ?? '-',
+    senderName: request.sender_name ?? '-',
+    requesterName:
+      request.requester?.full_name ??
+      request.requester?.name ??
+      '-',
+
+    requestDate: request.request_date ?? null,
+
+    // Perihal masuk ke deskripsi
+    description: request.subject ?? '-',
+    notes: request.notes ?? '-',
 
     quantity,
     harga: totalPrice,
-
-    purchaseDate: request.request_date,
-    purpose: request.sender_name ?? '-',
-    notes: request.notes ?? '-',
 
     items: items.map(item => ({
       id: item.id,
       name: item.item_name ?? '-',
       quantity: Number(item.quantity ?? 0),
-      unit: item.unit_name ?? 'unit',
+      unit: item.unit_name ?? 'Unit',
       price: Number(item.requested_amount ?? 0)
     }))
   }
 }
+
 
 // ========================================
 // AMBIL DATA DARI DATABASE
@@ -456,15 +559,18 @@ const filteredPimpinanAssets = computed(() => {
 
   return pimpinanAssets.value.filter(asset => {
     return [
-      asset.memoNumber,
-      asset.name,
-      asset.kategori,
-      asset.lokasi,
-      asset.pemakai
-    ]
-      .join(' ')
-      .toLowerCase()
-      .includes(query)
+  asset.memoNumber,
+  asset.name,
+  asset.unitKerja,
+  asset.recipientName,
+  asset.requesterName,
+  asset.senderName,
+  asset.description,
+  asset.notes
+]
+  .join(' ')
+  .toLowerCase()
+  .includes(query)
   })
 })
 
@@ -478,6 +584,21 @@ function formatPrice(value) {
     currency: 'IDR',
     maximumFractionDigits: 0
   }).format(Number(value || 0))
+}
+
+
+function formatRequestDate(value) {
+  if (!value) return '-'
+
+  const date = new Date(value)
+
+  if (Number.isNaN(date.getTime())) return '-'
+
+  return date.toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric'
+  })
 }
 
 // ========================================

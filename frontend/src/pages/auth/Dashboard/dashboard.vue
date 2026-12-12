@@ -191,9 +191,9 @@
                     <span class="text-muted small">Data terbaru</span>
                   </div>
 
-                  <div class="table-responsive">
-                    <table class="table align-middle mb-0">
-                      <thead>
+                  <div class="table-responsive submission-table-scroll">
+  <table class="table align-middle mb-0">
+    <thead>
                         <tr>
                           <th>Nama Aset</th>
                           <th>Unit Kerja</th>
@@ -1316,6 +1316,21 @@ async function logout() {
 .logout-item:hover {
   background: rgba(220, 38, 38, 0.15);
   color: #fff;
+}
+
+/* Scroll khusus tabel Pengajuan Aset */
+.submission-table-scroll {
+  max-height: 550px;
+  overflow-y: auto;
+  overflow-x: auto;
+}
+
+/* Header tabel tetap terlihat ketika scroll */
+.submission-table-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #fff;
 }
 
 </style>

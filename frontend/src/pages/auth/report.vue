@@ -149,24 +149,27 @@
               <h2 class="fw-bold mb-0">Laporan Pengajuan</h2>
             </div>
             <div class="d-flex gap-2 mt-3 mt-md-0">
-              <button v-if="selectedIds.length > 0" class="btn btn-success" @click="printSelected">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1">
-                  <path d="M20 6 9 17l-5-5" />
-                </svg>
-                Cetak Terpilih ({{ selectedIds.length }})
-              </button>
               <button
-  class="btn btn-primary"
-  :disabled="printableSubmissions.length === 0"
-  @click="printReport"
+  v-if="selectedRequestId !== null"
+  class="btn btn-success"
+  @click="printSelected"
 >
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1">
-                  <path d="M6 9V2h12v7" />
-                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-                  <path d="M6 14h12v8H6z" />
-                </svg>
-                Cetak PDF
-              </button>
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    class="me-1"
+  >
+    <path d="M20 6 9 17l-5-5" />
+  </svg>
+  Cetak Memo
+</button>
               <button class="btn btn-outline-secondary" @click="router.push('/dashboard')">
                 Kembali ke Dashboard
               </button>
@@ -246,14 +249,7 @@
                 <table class="table align-middle mb-0">
                   <thead>
                     <tr>
-                      <th class="no-print" style="width: 40px;">
-                        <input
-                          type="checkbox"
-                          class="form-check-input"
-                          :checked="isAllSelected"
-                          @change="toggleSelectAll"
-                        />
-                      </th>
+                      <th class="no-print" style="width: 40px;"></th>
                       <th>Nama Aset</th>
                       <th>Satuan</th>
                       <th>Pengaju</th>
@@ -266,17 +262,25 @@
                     <tr
                       v-for="item in filteredSubmissions"
                       :key="item.id"
-                      :class="{ 'print-hide': isPrintingSelected && !selectedIds.includes(item.id) }"
+                      :class="{
+  'print-hide':
+    isPrintingSelected &&
+    item.requestId !== selectedRequestId
+}"
                     >
-                      <td class="no-print">
-                        <input
-  type="checkbox"
-  class="form-check-input"
-  :value="item.id"
-  v-model="selectedIds"
-  :disabled="item.status !== 'Disetujui'"
-/>
-                      </td>
+                      
+<td class="no-print">
+  <input
+    v-if="isFirstItemOfRequest(item)"
+    type="radio"
+    name="selectedMemo"
+    class="form-check-input"
+    :value="item.requestId"
+    v-model="selectedRequestId"
+    :disabled="item.status !== 'Disetujui'"
+  />
+</td>
+
                       <td class="fw-semibold">{{ item.name }}</td>
                       <td>{{ item.kategori }}</td>
                       <td>{{ item.pengaju }}</td>
@@ -338,7 +342,7 @@ async function logout() {
 }
 
 const search = ref('')
-const selectedIds = ref([])
+const selectedRequestId = ref(null)
 const isPrintingSelected = ref(false)
 const statusFilter = ref('Semua')
 
@@ -419,8 +423,6 @@ return {
   id: `${request.id}-${item.id}`,
   requestId: request.id,
   requestItemId: item.id,
-
-  requestId: request.id,
 memoNumber: request.memo_number ?? '-',
 requestDate: request.request_date ?? null,
 recipientName: request.recipient_name ?? '-',
@@ -478,6 +480,16 @@ const filteredSubmissions = computed(() => {
   })
 })
 
+
+function isFirstItemOfRequest(item) {
+  const firstItem = filteredSubmissions.value.find(
+    row => row.requestId === item.requestId
+  )
+
+  return firstItem?.id === item.id
+}
+
+
 const printableSubmissions = computed(() => {
   return filteredSubmissions.value.filter(
     (item) => item.status === 'Disetujui'
@@ -507,17 +519,19 @@ const printedAt = computed(() => {
 
 
 // Data yang ditampilkan ketika mencetak memo
+
 const printRows = computed(() => {
-  if (isPrintingSelected.value) {
-    return submissions.value.filter(
-      (item) =>
-        selectedIds.value.includes(item.id) &&
-        item.status === 'Disetujui'
-    )
+  if (!isPrintingSelected.value || selectedRequestId.value === null) {
+    return []
   }
 
-  return printableSubmissions.value
+  return submissions.value.filter(
+    item =>
+      item.requestId === selectedRequestId.value &&
+      item.status === 'Disetujui'
+  )
 })
+
 
 function formatMemoDate(value) {
   if (!value) return '-'
@@ -585,51 +599,24 @@ function formatCurrency(value) {
   }).format(Number(value) || 0)
 }
 
-const isAllSelected = computed(() => {
-  return printableSubmissions.value.length > 0 &&
-    printableSubmissions.value.every(
-      (item) => selectedIds.value.includes(item.id)
-    )
-})
-
-function toggleSelectAll() {
-  if (isAllSelected.value) {
-    const idsOnPage = printableSubmissions.value.map(
-      (item) => item.id
-    )
-
-    selectedIds.value = selectedIds.value.filter(
-      (id) => !idsOnPage.includes(id)
-    )
-  } else {
-    const idsOnPage = printableSubmissions.value.map(
-      (item) => item.id
-    )
-
-    selectedIds.value = Array.from(
-      new Set([...selectedIds.value, ...idsOnPage])
-    )
-  }
-}
-
-function printReport() {
-  isPrintingSelected.value = false
-  window.print()
-}
 
 async function printSelected() {
+  if (selectedRequestId.value === null) return
+
   const approvedSelected = submissions.value.filter(
-    (item) =>
-      selectedIds.value.includes(item.id) &&
+    item =>
+      item.requestId === selectedRequestId.value &&
       item.status === 'Disetujui'
   )
 
   if (approvedSelected.length === 0) return
 
   isPrintingSelected.value = true
+
   await nextTick()
   window.print()
 }
+
 
 window.addEventListener('afterprint', () => {
   isPrintingSelected.value = false
@@ -818,18 +805,23 @@ window.addEventListener('afterprint', () => {
   }
 
   .memo-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 4px 0 13px;
-    font-size: 10pt;
-  }
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin: 4px 0 13px;
+  font-size: 10pt;
+}
 
   .memo-table th,
-  .memo-table td {
-    border: 1px solid #000;
-    padding: 5px 6px;
-    vertical-align: middle;
-  }
+.memo-table td {
+  border: 1px solid #000;
+  padding: 8px 7px;
+  vertical-align: middle;
+}
+
+.memo-table tbody td {
+  height: 46px;
+}
 
   .memo-table th {
     font-weight: 700;
@@ -837,11 +829,31 @@ window.addEventListener('afterprint', () => {
     text-transform: uppercase;
   }
 
-  .memo-table td:nth-child(1) { width: 27%; }
-  .memo-table td:nth-child(2) { width: 16%; text-align: center; }
-  .memo-table td:nth-child(3),
-  .memo-table td:nth-child(4),
-  .memo-table td:nth-child(5) { width: 19%; }
+  .memo-table th:nth-child(1),
+.memo-table td:nth-child(1) {
+  width: 23%;
+}
+
+.memo-table th:nth-child(2),
+.memo-table td:nth-child(2) {
+  width: 15%;
+  text-align: center;
+}
+
+.memo-table th:nth-child(3),
+.memo-table td:nth-child(3) {
+  width: 17%;
+}
+
+.memo-table th:nth-child(4),
+.memo-table td:nth-child(4) {
+  width: 20%;
+}
+
+.memo-table th:nth-child(5),
+.memo-table td:nth-child(5) {
+  width: 25%;
+}
 
   .memo-table__currency {
     text-align: right;
